@@ -1,8 +1,9 @@
-import { BarChart3, BookOpen, Bookmark, Clock3, Home, Sparkles } from "lucide-react";
+import { BarChart3, BookOpen, Bookmark, Clock3, Home, Microscope, Sparkles } from "lucide-react";
 
 export const marketingNavigation = [
   { href: "/#how-it-works", label: "How it works" },
   { href: "/methodology", label: "Methodology" },
+  { href: "/research", label: "Study findings" },
   { href: "/privacy", label: "Privacy" },
 ];
 
@@ -12,6 +13,7 @@ export const appNavigation = [
   { href: "/dashboard/history", label: "History", icon: Clock3 },
   { href: "/dashboard/saved", label: "Saved", icon: Bookmark },
   { href: "/dashboard/methods", label: "Methods", icon: BookOpen },
+  { href: "/research", label: "Study findings", icon: Microscope },
 ];
 
 export const dashboardStats = [

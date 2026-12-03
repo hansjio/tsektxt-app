@@ -27,6 +27,9 @@ export default function LandingPage() {
               <ButtonLink href="/methodology" variant="secondary">
                 View methodology
               </ButtonLink>
+              <ButtonLink href="/research" variant="secondary">
+                Study findings
+              </ButtonLink>
             </div>
           </div>
           <div className="relative grid gap-4 lg:min-h-[640px]">

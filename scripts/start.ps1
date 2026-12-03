@@ -11,7 +11,11 @@ $App      = Split-Path -Parent $PSScriptRoot
 $Backend  = Join-Path $App "backend"
 $Frontend = Join-Path $App "frontend"
 $VenvPy   = Join-Path $App ".venv\Scripts\python.exe"
-$Models   = @("hansjio/tsektxt-roberta-tagalog", "hansjio/tsektxt-mbert", "hansjio/tsektxt-xlmr")
+$Models   = @(
+  "hansjio/tsektxt-roberta-tagalog@3fcc2128c9a63a566356353264e632945ffc97cc",
+  "hansjio/tsektxt-mbert@c57a9116e62d7644d26464d5275ef95a9719baef",
+  "hansjio/tsektxt-xlmr@d33a2cd5f78c2efd242edf32126b7da7e70a3178"
+)
 $OkPython = @("3.12", "3.11", "3.13")   # 3.12 is the tested one; torch/pyyaml wheels exist for all three
 
 function Fail($msg) { Write-Host "`nSTOP: $msg" -ForegroundColor Red; exit 1 }
@@ -104,10 +108,14 @@ Write-Host "OK: node $(node -v), web page packages"
 # ---------------------------------------------------------------- 3. models
 Step "3/5 The 3 models (Hugging Face)"
 $hub = if ($env:HF_HUB_CACHE) { $env:HF_HUB_CACHE } elseif ($env:HF_HOME) { Join-Path $env:HF_HOME "hub" } else { Join-Path $env:USERPROFILE ".cache\huggingface\hub" }
-$missing = @($Models | Where-Object { -not (Test-Path (Join-Path $hub ("models--" + $_.Replace("/", "--") + "\snapshots"))) })
+$missing = @($Models | Where-Object {
+  $parts = $_ -split "@", 2
+  $snapshot = Join-Path $hub (("models--" + $parts[0].Replace("/", "--")) + "\snapshots\" + $parts[1])
+  -not (Test-Path $snapshot)
+})
 if ($missing.Count -gt 0) {
   Write-Host "First run: downloading $($missing.Count) model(s), about 0.5 to 1 GB each. This takes a few minutes; it happens only once."
-  $dl = "from huggingface_hub import snapshot_download`nimport sys`nfor r in sys.argv[1:]:`n    print('  ', r, '->', snapshot_download(r), flush=True)"
+  $dl = "from huggingface_hub import snapshot_download`nimport sys`nfor item in sys.argv[1:]:`n    repo, revision = item.rsplit('@', 1)`n    print('  ', repo, revision, '->', snapshot_download(repo, revision=revision), flush=True)"
   & $VenvPy -c $dl @missing
   if ($LASTEXITCODE -ne 0) { Fail "Model download failed. Check the internet connection and run start.bat again." }
 }

@@ -6,9 +6,9 @@ Paste one Taglish election post and see three verdicts side by side (RoBERTa-Tag
 
 ## What is in this folder
 
-- `backend/`: small Python server (FastAPI). Loads the 3 models `hansjio/tsektxt-roberta-tagalog`, `hansjio/tsektxt-mbert`, `hansjio/tsektxt-xlmr` from Hugging Face and runs `explain()` from `backend\vendor\src\interpret.py`. Max length 128. Labels come from `model.config.id2label` (1 = credible, 0 = not credible). No mock mode, no Groq/LLM verdicts.
+- `backend/`: small Python server (FastAPI). Loads pinned commits of the 3 models `hansjio/tsektxt-roberta-tagalog`, `hansjio/tsektxt-mbert`, `hansjio/tsektxt-xlmr` from Hugging Face and runs `explain()` from `backend\vendor\src\interpret.py`. Max length 128. Labels come from `model.config.id2label` (1 = credible, 0 = not credible). No mock mode, no Groq/LLM verdicts.
 - `frontend/`: the web app (Next.js), the group's taglish-credibility-checker UI wired to the real models:
-  - Landing page, checker (editor with inline highlights, result side panel / drawer), dashboard, history, saved, methods, privacy, settings.
+  - Landing page, checker (editor with inline highlights, result side panel / drawer), dashboard, history, saved, methods, privacy, settings, and a **Study findings** page at `/research` with current dataset limits, predictor checks, name-swap/IG tests and remaining gaps.
   - Results: one card with all three verdicts, highlighted text (switch model with the tabs), key words per model, full three-model comparison, verify-next-steps, feedback notes.
   - History, saved checks and feedback are stored only in your browser (delete in Settings).
   - Removed because they were fake or not part of the thesis: mock results and mock history, Groq/LLaMA explanations, image OCR, .docx "parsing", sign-in (Supabase), the single combined "suspicion score", and the "XLM-R is the primary model" claim.
@@ -27,6 +27,8 @@ Paste one Taglish election post and see three verdicts side by side (RoBERTa-Tag
 
 Demo day: `scripts\warmup.ps1` does the same as `start.bat` plus one warm-up analysis (see `DEMO_DAY.md`).
 
+For the full research walkthrough and a tested second-computer setup, start with [`DEMO_RESEARCH.md`](DEMO_RESEARCH.md). It describes the claims the demo supports, the remaining study gaps, private-file handling, the pinned model revisions, and the rehearsal sequence.
+
 ## Setting it up on a new laptop (checklist)
 
 **Before anyone downloads**
@@ -44,14 +46,15 @@ Demo day: `scripts\warmup.ps1` does the same as `start.bat` plus one warm-up ana
 **What `start.bat` does, step by step** (the window shows `== 1/5` to `== 5/5`)
 1. Python: uses `.venv` if it exists. Otherwise it finds Python 3.12 (or 3.11/3.13), or offers to install it, then creates `.venv` and installs `backend\requirements.txt`. It only reinstalls when that file changes.
 2. Node.js 20 or newer (offers to install the LTS version), then `npm install` in `frontend\` (only when `package-lock.json` changes). It creates `frontend\.env.local` if it is missing.
-3. Models: downloads `hansjio/tsektxt-roberta-tagalog`, `-mbert` and `-xlmr` into `%USERPROFILE%\.cache\huggingface\hub` if they are not there yet.
+3. Models: downloads the exact pinned revisions of `hansjio/tsektxt-roberta-tagalog`, `-mbert` and `-xlmr` into `%USERPROFILE%\.cache\huggingface\hub` if they are not there yet. `/api/health` reports the revision hashes used by the app.
 4. Opens two windows: "TsekTxt backend" (port 8000) and "TsekTxt web page" (port 3000). If one is already running, it reuses it.
 5. Waits for `/api/health` to report 3 models loaded, then opens http://localhost:3000/checker.
 
-**What was tested (2026-11-07, Jio's laptop)**
-- The backend ran from a fresh copy of the app with no training repo next to it: `/api/health` reported 3 models from the vendor copy, and one analysis took about 10 seconds on CPU.
-- `start.bat` on an existing setup went through steps 1 to 5 to READY, and the checker page loaded.
-- **Not tested yet:** a first run on a laptop with no Python and no Node.js. That is the main thing to confirm tomorrow.
+**What was tested (2026-12-04, this development computer)**
+- `npm run typecheck`, `npm run lint`, and `npm run build` passed; `/research` was statically generated.
+- The backend started from the vendored app code with no training-repository override. `/api/health` reported all 3 pinned revisions and calibration status. An invented sentence returned three model verdicts, probabilities, token attributions, and acceptable Integrated Gradients completeness errors.
+- The browser UI completed the same invented-sentence run, displayed word highlights, let the model tab switch, and showed the three-model comparison and low-reliability warning.
+- Vendor sync and `--check` passed. This computer already has Python, Node, packages, and cached model weights. A fresh installation on a separate presentation computer still needs an advance rehearsal; that first-run path cannot be verified from this configured machine.
 
 **Known messages you can ignore**
 - "Windows protected your PC" on the first double-click: **More info > Run anyway**.
@@ -81,7 +84,7 @@ The file is already committed, so no action is needed. Only repeat these steps i
 - Windows 10 or 11, 8 GB RAM or more, about 5 GB free disk.
 - Python **3.12** (3.14/3.15 do not work: some packages have no wheels yet). `start.bat` installs it if missing.
 - Node.js 20 or newer. `start.bat` installs the LTS version if missing.
-- Internet on the first run only.
+- Internet on the first run to install packages and fetch the pinned model revisions. For a fully offline first run, copy the complete pinned model cache folders in advance as described in `DEMO_RESEARCH.md`.
 
 ## Run it by hand (PowerShell)
 

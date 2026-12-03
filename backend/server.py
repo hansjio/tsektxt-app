@@ -75,6 +75,7 @@ def aligned_words(text: str, words: list[dict]) -> list[dict]:
 def health():
     return {"ok": True, "models_loaded": list(MODELS), "max_length": interpret.MAXLEN, "device": interpret.DEV,
             "code_from": "TSEKTXT_TRAINING_DIR" if _override else "vendor",
+            "model_revisions": interpret.CFG.get("hub", {}).get("revisions", {}),
             "calibrated": load_temperature(interpret.NAMES[0])[1]}
 
 
@@ -93,6 +94,7 @@ def analyze(req: Req):
                 "key": name,
                 "name": DISPLAY.get(name, name),
                 "source": path,
+                "revision": None if Path(path).exists() else interpret.CFG.get("hub", {}).get("revisions", {}).get(name),
                 "label": r["pred_name"],  # credible | not_credible (from id2label)
                 "prob_credible": p_cr,
                 "prob_not_credible": 1 - p_cr,

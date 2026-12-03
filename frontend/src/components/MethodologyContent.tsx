@@ -86,6 +86,9 @@ export function MethodologyContent({ compact = false }: { compact?: boolean }) {
           <li>Percentages are temperature-scaled: one number per model, fitted on the internal validation split, softens the raw scores so they match how often the model was right on held-out news articles. It never changes a verdict. It was fitted on long articles, so on short posts the percentages can still be too high.</li>
           <li>No external AI service is used; there is no generated explanation text.</li>
         </ul>
+        <Link href="/research" className="mt-5 inline-flex min-h-10 items-center rounded-lg bg-white px-4 py-2 text-sm font-semibold text-primary">
+          See the study findings and predictor tests <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+        </Link>
       </section>
       <Link href="/checker" className="mt-8 inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">
         Open the checker <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />

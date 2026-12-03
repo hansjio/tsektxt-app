@@ -1,6 +1,6 @@
 # Demo day kit (TsekTxt local app)
 
-Research demo: three models, Integrated Gradients, labels follow the source. Never say a model "detects misinformation" and never rank RoBERTa-Tagalog above XLM-R (McNemar p = 0.55).
+Research demo: three pinned model revisions, Integrated Gradients, and provisional source/evidence-based labels. Never say a model "detects misinformation" and never rank RoBERTa-Tagalog above XLM-R (McNemar p = 0.55).
 
 ## New machine (presentation PC or a groupmate's laptop), at least a day before
 1. On GitHub: **Code > Download ZIP**. Right-click the ZIP > **Extract All...** into a short folder, e.g. `C:\tsektxt-app`. No second repo is needed (the IG code is in `backend\vendor`).
@@ -12,9 +12,10 @@ Research demo: three models, Integrated Gradients, labels follow the source. Nev
 2. With internet: `powershell -ExecutionPolicy Bypass -File <app folder>\scripts\warmup.ps1` (same as `start.bat` plus one warm-up analysis; `start.bat` alone also works). Wait for **READY**. This caches the 3 models (about 1.5 to 2.5 GB) so the day itself needs no download.
 3. Check the percentages: each verdict should show a temperature-scaled percentage with the raw one next to it. If it says "(raw, not calibrated)", `backend\vendor\results\calibration.json` is missing (run `py -3.12 scripts\sync_vendor.py`). Calibration never changes a verdict.
 4. In the checker, click each **Example** button and run one check so you know how long it takes. Click **Source link** once to confirm it opens.
-5. Fallback media: a 32-second recording and 19 screenshots are already in `demo-assets\` (`recordings\demo-flow.gif`, `screenshots\`; see its README). Copy that folder to the desktop and a USB stick. Optionally record your own 2 to 3 minute run too.
-6. Open the Colab presentation notebook once (`tsektxt-model-training/notebooks/colab_present.ipynb`), run it top to bottom, leave the tab open.
-7. Copy the recording to the desktop and to a USB stick. Close other heavy programs. Restart the laptop.
+5. Open **Study findings** from the app navigation. Rehearse the 260-row snapshot, the 207-row post-origin subset, the no-reliable-predictor conclusion, the source/quotation confound, the first-batch-only name-swap result, and the open gaps. Do not present the provisional labels as researcher-verified.
+6. Fallback media: a 32-second recording and 19 screenshots are already in `demo-assets\` (`recordings\demo-flow.gif`, `screenshots\`; see its README). Copy that folder to the desktop and a USB stick. Optionally record your own 2 to 3 minute run too.
+7. If the group has access to the separate `tsektxt-model-training` checkout and a connected Colab account, open `notebooks/colab_present.ipynb` once and test it. The app ZIP alone does not include that notebook or private study data; use the local app plus the recording as the self-contained fallback.
+8. Copy the recording to the desktop and to a USB stick. Close other heavy programs. Restart the laptop.
 
 ## Morning (30 minutes before)
 1. Charger in. Close Chrome tabs you do not need, quit chat and sync apps.
@@ -44,6 +45,7 @@ On CPU one post takes about 20 seconds for short text and up to about a minute f
 ## Offline notes
 - Cached models live in `%USERPROFILE%\.cache\huggingface\hub` (three `models--hansjio--tsektxt-*` folders). If you set `HF_HUB_OFFLINE=1` in the backend window before starting, it never tries the network.
 - The app, the backend and the page all run on `localhost`. Nothing is sent to the internet when you check a post.
+- The **Study findings** page is bundled in the app and works offline. Its snapshot is aggregate research content; participant-level posts, labels, and workbooks are not shipped in this repository.
 - Example links open the original posts online; without internet just do not click them.
 
 ## Checklist to carry

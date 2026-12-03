@@ -20,7 +20,7 @@ function ResearchDemoBanner() {
     <div className="flex items-start gap-2 rounded-xl border border-caution/30 bg-caution/8 px-4 py-2.5 text-sm text-ink">
       <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-caution" aria-hidden="true" />
       <span className="text-muted">
-        <strong className="text-ink">Research demo, not a fact-checker.</strong> Three real models run on this computer. Labels follow the source, models are single-seed, and they are not ranked. They were trained on long news articles, so short social posts are outside what they know: confidence can be high and still wrong, and a link in the text can change the result.
+        <strong className="text-ink">Research demo, not a fact-checker.</strong> Three real models run on this computer. Labels follow the source, models are single-seed, and they are not ranked. In the current 260-row AI-labeled test file, only 207 rows contain text copied from a user post; that core has just 9 AI-labeled not-credible posts. The models often flag credible posts too. A not-credible verdict is not evidence that a post is false. See the <a className="font-semibold underline" href="/research">study findings and limits</a>.
       </span>
     </div>
   );
