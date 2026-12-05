@@ -1,6 +1,6 @@
 # Research demo and second-device handoff
 
-This guide is for reproducing the live TsekTxt demo on a Windows presentation computer. It assumes the computer is separate from the development machine and may not have any study files or model cache.
+This guide is for reproducing the live TsekTxt demo on the presentation computer, with separate Windows and macOS steps. It assumes the computer is separate from the development machine and may not have any study files or model cache.
 
 ## What the app demonstrates
 
@@ -53,3 +53,27 @@ Bring the reviewed aggregate export alongside the app and notebook. Keep row-lev
 - [ ] The computer remains awake and plugged in; there is enough free disk space for models and packages.
 - [ ] The 32-second fallback recording and screenshots in `demo-assets/` are available locally and on a USB drive.
 - [ ] The presenter can explain the benchmark cohort, the effects of domain shift, and how to read the cue association and model sensitivity tables.
+## macOS rehearsal
+
+Use Python 3.12 and Node.js 20 or newer. Start from a fresh clone of this repository. Keep both terminal processes running during the demo.
+
+```bash
+git clone https://github.com/hansjio/tsektxt-app.git
+cd tsektxt-app
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements.txt
+cd backend
+../.venv/bin/python -m uvicorn server:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal, from the clone root:
+
+```bash
+cd frontend
+cp .env.example .env.local
+npm ci
+npm run build
+npm run start
+```
+
+Open `http://localhost:3000/research`. Confirm the findings show 245 Taglish records, then run the original-versus-masked example once with internet available to cache all three pinned checkpoints. Check that each model returns both scores and Integrated Gradients highlights. Restart both processes and repeat with the network disconnected if the presentation will be offline. The [Colab presentation notebook](https://github.com/hansjio/tsektxt-model-training/blob/master/notebooks/colab_present.ipynb) is the backup if a local dependency or model download fails. These commands follow the repository’s manual launch sequence. The final MacBook rehearsal is still pending.
