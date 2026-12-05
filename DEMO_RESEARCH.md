@@ -73,7 +73,7 @@ cd frontend
 cp .env.example .env.local
 npm ci
 npm run build
-npm run start
+npx --no-install next start --port 3000
 ```
 
 Open `http://localhost:3000/research`. Confirm the findings show 245 Taglish records, then run the original-versus-masked example once with internet available to cache all three pinned checkpoints. Check that each model returns both scores and Integrated Gradients highlights. Restart both processes and repeat with the network disconnected if the presentation will be offline. The [Colab presentation notebook](https://github.com/hansjio/tsektxt-model-training/blob/master/notebooks/colab_present.ipynb) is the backup if a local dependency or model download fails. These commands follow the repository’s manual launch sequence. The final MacBook rehearsal is still pending.
