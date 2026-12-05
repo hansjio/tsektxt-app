@@ -39,6 +39,32 @@ function Attribution({ title, result }: { title: string; result: AnalysisResult 
   );
 }
 
+function EvidenceReview() {
+  return (
+    <fieldset className="space-y-3 rounded-xl border border-border p-4">
+      <legend className="px-1 font-semibold">Review the original claim</legend>
+      <p className="text-sm text-muted">Use the original text and highlights above to identify the claim. Check the source or parent thread for context. Record your own evidence assessment here. These notes stay on this page until you rerun the comparison or close it.</p>
+      <label className="block space-y-1 text-sm font-semibold">
+        <span>Claim to verify</span>
+        <textarea className={inputClass} rows={2} maxLength={1500} />
+      </label>
+      <label className="block space-y-1 text-sm font-semibold">
+        <span>Evidence link</span>
+        <input className={inputClass} type="url" maxLength={2048} />
+      </label>
+      <label className="block space-y-1 text-sm font-semibold">
+        <span>Reviewer assessment</span>
+        <select className={inputClass} defaultValue="insufficient">
+          <option value="insufficient">Insufficient evidence</option>
+          <option value="supports">Evidence supports the claim</option>
+          <option value="contradicts">Evidence contradicts the claim</option>
+        </select>
+      </label>
+      <p className="text-xs text-muted">The model scores above stay the same. The app does not open the link or judge the evidence.</p>
+    </fieldset>
+  );
+}
+
 export function CueComparison() {
   const [text, setText] = useState(example);
   const [terms, setTerms] = useState(exampleCues);
@@ -120,6 +146,7 @@ export function CueComparison() {
             <Attribution key={results[0].id} title="Original highlights" result={results[0]} />
             <Attribution key={results[1].id} title="Masked highlights" result={results[1]} />
           </div>
+          <EvidenceReview />
         </div>
       )}
     </section>

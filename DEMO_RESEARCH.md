@@ -6,6 +6,7 @@ This guide is for reproducing the live TsekTxt demo on the presentation computer
 
 - Three fine-tuned classifiers score text and show Integrated Gradients word attributions.
 - `/research` presents the validated aggregate benchmark and compares original and cue-masked model outputs with Integrated Gradients.
+- After a comparison, use **Review the original claim** to record the claim, an evidence link, and your assessment. The review starts at **Insufficient evidence** and stays on the page until you rerun or close it.
 - `/methodology` explains the intended workflow. The checker is a model-behavior demonstration, not a fact-checking service.
 - Engagement counts are descriptive only. They are never used to create labels or as model inputs.
 
