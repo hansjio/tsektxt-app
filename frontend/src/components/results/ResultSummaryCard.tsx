@@ -57,10 +57,9 @@ export function ResultSummaryCard({ result, variant = "default" }: { result: Ana
           <div role="note" className="mb-5 rounded-xl border border-caution/30 bg-caution/10 p-4 text-sm leading-relaxed">
             <p className="font-semibold text-ink">Low reliability: this post has {words} words</p>
             <p className="mt-1 text-muted">
-              The models were trained on news articles that were mostly {SHORT_POST_WORDS}+ words long. On short posts they often lean
+              The models were trained on news articles that were mostly {SHORT_POST_WORDS}+ words long. Their temperature scaling was fitted on internal news validation data. On short posts they often lean
               &quot;not credible&quot; even when a post is accurate. The percentages are calibrated on news articles, so on a post this short they can still be too high. Treat the verdicts below
-              as weak signals. To check the claim, look it up on a fact-checking site; if this post links to a longer article, checking that
-              full text gives the models more to work with.
+              as weak signals. To check the claim, look it up on an independent source. The models do not open links: they score only the text pasted here.
             </p>
           </div>
         ) : null}

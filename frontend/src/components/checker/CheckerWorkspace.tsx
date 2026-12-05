@@ -20,37 +20,8 @@ function ResearchDemoBanner() {
     <div className="flex items-start gap-2 rounded-xl border border-caution/30 bg-caution/8 px-4 py-2.5 text-sm text-ink">
       <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-caution" aria-hidden="true" />
       <span className="text-muted">
-        <strong className="text-ink">Research demo, not a fact-checker.</strong> Three real models run on this computer. Labels follow the source, models are single-seed, and they are not ranked. In the current 260-row AI-labeled test file, only 207 rows contain text copied from a user post; that core has just 9 AI-labeled not-credible posts. The models often flag credible posts too. A not-credible verdict is not evidence that a post is false. See the <a className="font-semibold underline" href="/research">study findings and limits</a>.
+        <strong className="text-ink">Research prototype, not a fact-checker.</strong> Three models provide separate outputs; none is ranked. Their verdicts reflect patterns in training labels and are not evidence that a claim is true or false. Verify claims with independent sources.
       </span>
-    </div>
-  );
-}
-
-function ExamplePicker({ shown, onPick }: { shown: number | null; onPick: (index: number) => void }) {
-  const current = shown === null ? null : brand.examples[shown];
-  return (
-    <div className="rounded-xl border border-border bg-white px-4 py-3 text-sm">
-      <p className="font-semibold text-ink">Real example posts</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {brand.examples.map((ex, i) => (
-          <Button key={ex.url} variant={shown === i ? "primary" : "secondary"} className="min-h-9 px-3 py-1.5" onClick={() => onPick(i)}>
-            {ex.name}
-          </Button>
-        ))}
-      </div>
-      <p className="mt-2 text-muted">
-        {current ? (
-          <>
-            Real public post by {current.source}, 2022.{" "}
-            <a className="underline" href={current.url} target="_blank" rel="noreferrer">
-              Source link
-            </a>
-            . No label is claimed here.
-          </>
-        ) : (
-          "Real public posts from news outlets and an official account, each with its source link. The Sample button loads invented test text."
-        )}
-      </p>
     </div>
   );
 }
@@ -63,7 +34,6 @@ export function CheckerWorkspace({ initialText = "" }: { initialText?: string })
   const [resultsOpen, setResultsOpen] = useState(true);
   const [resultDrawerOpen, setResultDrawerOpen] = useState(false);
   const [sampleIndex, setSampleIndex] = useState(0);
-  const [exampleShown, setExampleShown] = useState<number | null>(null);
   const [toasts, setToasts] = useState<AnimatedToast[]>([]);
 
   useEffect(() => {
@@ -108,23 +78,13 @@ export function CheckerWorkspace({ initialText = "" }: { initialText?: string })
     setText(brand.samples[sampleIndex % brand.samples.length]);
     setResult(null);
     setError("");
-    setToasts([{ id: "sample-loaded", title: "Sample loaded", description: "Invented test text, not a real post.", status: "success", duration: 3500 }]);
+    setToasts([{ id: "sample-loaded", title: "Synthetic example loaded", description: "Demonstration text, not a real post or study record.", status: "success", duration: 3500 }]);
     setResultsOpen(true);
     setSampleIndex((i) => i + 1);
-    setExampleShown(null);
-  }
-
-  function loadExample(index: number) {
-    setText(brand.examples[index].text);
-    setResult(null);
-    setError("");
-    setResultsOpen(true);
-    setExampleShown(index);
   }
 
   function updateText(nextText: string) {
     setText(nextText);
-    setExampleShown(null);
     setResult(null);
     setError("");
   }
@@ -175,7 +135,6 @@ export function CheckerWorkspace({ initialText = "" }: { initialText?: string })
       </div>
       <div className="mx-auto w-full max-w-3xl space-y-4 pt-10 xl:pt-0">
         <ResearchDemoBanner />
-        <ExamplePicker shown={exampleShown} onPick={loadExample} />
         <TextAnalysisEditor value={text} onChange={updateText} onAnalyze={() => void runAnalysis()} onLoadSample={loadSample} loading={loading} result={result} />
       </div>
       {resultsOpen ? (

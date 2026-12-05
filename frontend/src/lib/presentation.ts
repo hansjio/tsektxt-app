@@ -25,7 +25,7 @@ export function getPresentation(result: Pick<AnalysisResult, "status" | "notCred
       level: "not_credible",
       label: "All 3 models: not credible",
       tone: "severe",
-      interpretation: "All three models labelled this post not credible, i.e. it resembles posts that fact-checkers labelled false or misleading. Verify with official sources before sharing.",
+      interpretation: "All three models labelled this post not credible. It resembles the not-credible source-label pattern in the models' news training data; that does not mean fact-checkers reviewed this text or that its claim is false. Verify the claim with independent evidence.",
     };
   }
   return {

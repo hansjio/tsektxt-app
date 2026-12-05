@@ -84,7 +84,6 @@ export function MethodologyContent({ compact = false }: { compact?: boolean }) {
           <li>Trained on long news articles (about 90% had 100 words or more). Short social posts are outside that range, so verdicts on them are less reliable and confidence can be high and still wrong.</li>
           <li>Labels come from the sources, so the models learn source style as well as content.</li>
           <li>Percentages are temperature-scaled: one number per model, fitted on the internal validation split, softens the raw scores so they match how often the model was right on held-out news articles. It never changes a verdict. It was fitted on long articles, so on short posts the percentages can still be too high.</li>
-          <li>No external AI service is used; there is no generated explanation text.</li>
         </ul>
         <Link href="/research" className="mt-5 inline-flex min-h-10 items-center rounded-lg bg-white px-4 py-2 text-sm font-semibold text-primary">
           See the study findings and predictor tests <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />

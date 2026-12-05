@@ -5,10 +5,9 @@ This guide is for reproducing the live TsekTxt demo on a Windows presentation co
 ## What the app demonstrates
 
 - Three fine-tuned classifiers score text and show Integrated Gradients word attributions.
-- `/research` presents the study snapshot, predictor checks, collection-route confounding, name-swap and attribution limits, and remaining research gaps.
+- `/research` presents the validated aggregate benchmark and compares original and cue-masked model outputs with Integrated Gradients.
 - `/methodology` explains the intended workflow. The checker is a model-behavior demonstration, not a fact-checking service.
 - Engagement counts are descriptive only. They are never used to create labels or as model inputs.
-- The current supplementary labels are provisional AI labels. The app does not ship participant-level posts, the working spreadsheet, or the private research corpus.
 
 ## Prepare the presentation computer
 
@@ -31,19 +30,19 @@ The startup script checks for the exact snapshots, downloads a missing pinned sn
 
 ## Suggested demonstration sequence
 
-1. Open **Study findings** first. Explain the snapshot counts and that labels are provisional AI assignments awaiting researcher verification.
-2. Explain why the current 260-row set is not the final promised 300–500 set: it has 207 post-origin rows, only 9 of which are AI-labeled not credible; many of the other not-credible labels come from text quoted by fact-check pages.
-3. Show the predictor result: content-only ROC AUC is 0.597 (`p = 0.0619`); removing URL presence lowers it to 0.577 (`p = 0.1149`). No stable, generalizable telltale word or source has been established.
-4. Show the source result (AUC 0.844) alongside the route analysis: 37/86 rows with a fact-check link are AI-labeled not credible, versus 5/174 without one. Explain that this reflects the collection and evidence route, so it is not evidence that a particular outlet or missing citation makes a post false.
-5. Show the first-batch name-swap test and Integrated Gradients result only as stress tests of model sensitivity and attribution. They do not establish truth, bias, or causal explanations, and they have not yet been rerun on the final expanded set.
-6. Open the checker and submit an approved example or a clearly invented sentence. Describe highlights as features the model used, not proof. Mention that short social posts differ from the long news articles used to train the models, and that high confidence can still be wrong under this shift.
-7. Finish on the open-gaps section: expand and freeze the 300–500 set, resolve text-origin and repeat-evidence leakage, perform researcher verification, and rerun final-set analyses.
+
+1. Copy the reviewed aggregate defense_results.json to the app’s frontend/data/ folder. Open **Study findings** and review the cohort counts, frozen-model metrics, and any available aggregate cue analyses. The page reports a missing or invalid bundle when the export cannot be loaded.
+2. Explain that corpus associations summarize reference-label rates in the selected sample. Model masking quantifies score sensitivity to an edit. Report the support counts and available uncertainty intervals alongside each result.
+3. Run the prefilled practice instruction. Compare each model’s raw not-credible score across the original and masked text, then switch between the Integrated Gradients tabs.
+4. If you have an approved public example, enter its text and cue phrases in the form. Keep the claim’s evidence and reference label available for the discussion.
+
+## Colab backup
+
+Upload the model-training repository’s notebooks/colab_present.ipynb using **File → Upload notebook**. Start a runtime, preferably T4. Upload the reviewed aggregate defense_results.json to /content via the Files panel. Run the setup and results cells, then load the pinned checkpoints and run the side-by-side comparison. The first model download requires internet. The default comparison uses the same practice instruction as the app.
 
 ## What must travel separately
 
-The app repository is enough to recreate the live demo interface and model predictions. It does not contain the private corpus, source-page captures, AI annotation workbook, or full researcher recheck workbook. Keep those in the approved private project storage and transfer them separately only to authorized researchers. The static findings page can be demonstrated without those private files.
-
-To reproduce the study analyses, the authorized researcher also needs the matching private inputs referenced by `tsektxt-model-training/data/external/` and the exact analysis scripts/results in the training repository. Do not put private post-level data or workbook exports in a public repository. After the final set is verified and frozen, rerun the analysis scripts against that version and update the aggregate paper/app numbers together.
+Bring the reviewed aggregate export alongside the app and notebook. Keep row-level post text, source-page captures and the annotation workbook in approved project storage. To rerun the study, authorized researchers also need the matching private inputs and exact analysis scripts in the model-training project.
 
 ## Rehearsal checklist
 
@@ -53,4 +52,4 @@ To reproduce the study analyses, the authorized researcher also needs the matchi
 - [ ] A live example returns three labels, probabilities, and word attributions.
 - [ ] The computer remains awake and plugged in; there is enough free disk space for models and packages.
 - [ ] The 32-second fallback recording and screenshots in `demo-assets/` are available locally and on a USB drive.
-- [ ] The presenter can state the AI-label, domain-shift, small minority-class, source-route, and not-yet-human-verified limitations without presenting scores as ground truth.
+- [ ] The presenter can explain the benchmark cohort, the effects of domain shift, and how to read the cue association and model sensitivity tables.

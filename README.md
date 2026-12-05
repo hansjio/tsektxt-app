@@ -8,7 +8,8 @@ Paste one Taglish election post and see three verdicts side by side (RoBERTa-Tag
 
 - `backend/`: small Python server (FastAPI). Loads pinned commits of the 3 models `hansjio/tsektxt-roberta-tagalog`, `hansjio/tsektxt-mbert`, `hansjio/tsektxt-xlmr` from Hugging Face and runs `explain()` from `backend\vendor\src\interpret.py`. Max length 128. Labels come from `model.config.id2label` (1 = credible, 0 = not credible). No mock mode, no Groq/LLM verdicts.
 - `frontend/`: the web app (Next.js), the group's taglish-credibility-checker UI wired to the real models:
-  - Landing page, checker (editor with inline highlights, result side panel / drawer), dashboard, history, saved, methods, privacy, settings, and a **Study findings** page at `/research` with current dataset limits, predictor checks, name-swap/IG tests and remaining gaps.
+  - **Study findings** at `/research` displays the reviewed Taglish aggregate results and compares original and cue-masked text on the three frozen models.
+  - The checker provides an editor, inline word highlights, a results panel, and optional browser history.
   - Results: one card with all three verdicts, highlighted text (switch model with the tabs), key words per model, full three-model comparison, verify-next-steps, feedback notes.
   - History, saved checks and feedback are stored only in your browser (delete in Settings).
   - Removed because they were fake or not part of the thesis: mock results and mock history, Groq/LLaMA explanations, image OCR, .docx "parsing", sign-in (Supabase), the single combined "suspicion score", and the "XLM-R is the primary model" claim.
@@ -25,9 +26,14 @@ Paste one Taglish election post and see three verdicts side by side (RoBERTa-Tag
    - Later runs: about 1 minute (models load from the cache).
 3. **Use it.** Two windows open ("TsekTxt backend" and "TsekTxt web page"); leave them open. The browser opens http://localhost:3000/checker when the models are loaded. To stop, close the two windows.
 
-Demo day: `scripts\warmup.ps1` does the same as `start.bat` plus one warm-up analysis (see `DEMO_DAY.md`).
+Demo day: `scripts\warmup.ps1` starts the app and runs one warm-up analysis. See [the demo day checklist](DEMO_DAY.md).
 
-For the full research walkthrough and a tested second-computer setup, start with [`DEMO_RESEARCH.md`](DEMO_RESEARCH.md). It describes the claims the demo supports, the remaining study gaps, private-file handling, the pinned model revisions, and the rehearsal sequence.
+## Defense walkthrough
+
+1. Put the reviewed aggregate export `defense_results.json` in `frontend\data\` relative to this repository. Create that directory if needed. Alternatively, set `TSEKTXT_DEFENSE_RESULTS` in `frontend\.env.local` to the absolute path of the file before starting the app.
+2. Start the app and open [Study findings](http://localhost:3000/research). The aggregate tables work offline and load independently of the model server. If the file is missing or fails validation, the page explains what to check and keeps the live comparison visible.
+3. Run the prefilled practice instruction with **Run both versions on all three models**. Review the original and masked raw scores, signed change in percentage points, and each model’s Integrated Gradients highlights. To use an approved public text, edit the original field and enter one literal name or cue per line. The comparison does not save either input to browser history.
+4. For Colab, upload `notebooks/colab_present.ipynb` from the model-training checkout using **File → Upload notebook**. Connect to a runtime, preferably T4. Through the Files panel, upload the same reviewed aggregate JSON as `/content/defense_results.json`. Run the cells in order. The notebook downloads the pinned public code and checkpoints. See [the second-device handoff](DEMO_RESEARCH.md) for the rehearsals.
 
 ## Setting it up on a new laptop (checklist)
 

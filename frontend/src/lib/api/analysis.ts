@@ -37,7 +37,7 @@ function update(id: string, patch: Partial<AnalysisResult>) {
 }
 
 /** Top IG words per model, as clickable spans. Explanations state only what IG measured. */
-function spansFor(model: ModelResult): HighlightedSpan[] {
+function spansFor(model: ModelResult, offsets: number[]): HighlightedSpan[] {
   const scored = model.words.filter((w) => w.attr !== null) as (ModelResult["words"][number] & { attr: number })[];
   const maxAbs = Math.max(0, ...scored.map((w) => Math.abs(w.attr)));
   if (maxAbs === 0) return [];
@@ -50,8 +50,8 @@ function spansFor(model: ModelResult): HighlightedSpan[] {
       return {
         id: `${model.key}-${w.start}`,
         model: model.key,
-        start: w.start,
-        end: w.end,
+        start: offsets[w.start],
+        end: offsets[w.end],
         text: w.word,
         direction,
         weight: Math.abs(w.attr) / maxAbs,
@@ -63,6 +63,13 @@ function spansFor(model: ModelResult): HighlightedSpan[] {
 }
 
 function toResult(data: BackendResponse): AnalysisResult {
+  // Python reports Unicode code-point offsets. Browser strings use UTF-16 indices.
+  const offsets = [0];
+  let end = 0;
+  for (const character of data.text) {
+    end += character.length;
+    offsets.push(end);
+  }
   const votes = data.models.filter((m) => m.label === "not_credible").length;
   const status: AnalysisStatus = votes === data.models.length ? "not_credible" : votes === 0 ? "credible" : "uncertain";
   const title = data.text.length > 60 ? `${data.text.slice(0, 60).trim()}...` : data.text;
@@ -75,13 +82,13 @@ function toResult(data: BackendResponse): AnalysisResult {
     notCredibleVotes: votes,
     modelScores: data.models.map((m) => ({ model: m.name, credibleProbability: m.prob_credible, notCredibleProbability: m.prob_not_credible })),
     models: data.models,
-    highlightedSpans: data.models.flatMap(spansFor),
+    highlightedSpans: data.models.flatMap((model) => spansFor(model, offsets)),
     igSteps: data.n_steps,
     maxLength: data.max_length,
   };
 }
 
-export async function analyzeText(sourceText: string): Promise<AnalysisResult> {
+export async function analyzeText(sourceText: string, { saveHistory = true } = {}): Promise<AnalysisResult> {
   let response: Response;
   try {
     response = await fetch(`${baseUrl}/api/analyze`, {
@@ -95,7 +102,7 @@ export async function analyzeText(sourceText: string): Promise<AnalysisResult> {
   if (!response.ok) throw new Error(`The model server returned an error (${response.status}).`);
   // The backend strips the text, so offsets refer to the trimmed text.
   const result = toResult((await response.json()) as BackendResponse);
-  writeAll([result, ...readAll()]);
+  if (saveHistory) writeAll([result, ...readAll()]);
   return result;
 }
 

@@ -106,10 +106,10 @@ export function TextAnalysisEditor({
             primaryActions={[
               {
                 id: "load-sample",
-                label: "Sample",
+                label: "Synthetic",
                 icon: <RotateCcw className="h-4 w-4" aria-hidden="true" />,
                 onClick: onLoadSample,
-                ariaLabel: "Load sample",
+                ariaLabel: "Load synthetic example",
               },
             ]}
             overflowActions={[
@@ -136,7 +136,7 @@ export function TextAnalysisEditor({
             <div className="absolute right-4 top-4 z-10 hidden flex-wrap justify-end gap-2 sm:flex">
               <Button variant="secondary" className="min-h-9 px-3 py-1.5" onClick={onLoadSample}>
                 <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
-                Load sample
+                Load synthetic example
               </Button>
               <Button variant="ghost" className="min-h-9 px-3 py-1.5" onClick={() => onChange("")} disabled={!value}>
                 <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
