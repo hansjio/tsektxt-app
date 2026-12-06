@@ -127,3 +127,10 @@ py -3.12 scripts\sync_vendor.py --check   # exits 1 if backend\vendor differs fr
 ## Sources
 
 Frontend derived from https://github.com/Clarkkentooo/taglish-credibility-checker (newest, `main`) and the older copy https://github.com/hansjio/tsektxt-app (branch `groq-API`). Originals were not edited.
+## Defense-day checklist
+
+- Keep the slide deck, the paper PDF, and the panel-response report open locally. Bring copies from the group’s shared folder.
+- Keep the backend and frontend terminals running. On Windows, `start.bat` opens them. On Mac, follow the two-terminal [macOS setup](DEMO_RESEARCH.md#macos-rehearsal).
+- In the browser, keep `/research` open for the findings and cue comparison. Run the original-versus-masked example before the talk to cache the checkpoints. Leave the completed comparison open if the venue internet is uncertain.
+- Keep the [Colab presentation notebook](https://colab.research.google.com/github/hansjio/tsektxt-model-training/blob/master/notebooks/colab_present.ipynb) as a backup. If it asks for a file, upload the [aggregate JSON](https://raw.githubusercontent.com/hansjio/tsektxt-model-training/master/results/final_defense/defense_results.json). The app already ships a copy and needs no file upload. Keep the private workbook and prediction CSVs off the public demo.
+- Practice the sequence: show the cue findings, run or reveal the comparison, then use **Review the original claim** to show how a reviewer records evidence or marks it insufficient. This is a presentation workflow with the three released checkpoints.
