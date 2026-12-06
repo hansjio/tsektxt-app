@@ -94,4 +94,11 @@ export const researchResults = z.strictObject({
   masking: z.array(masking).max(150).optional(),
 });
 
+/** Prevent older 152/260-record exports from being shown as the final benchmark. */
+export function isFinalCohort(data: z.infer<typeof researchResults>) {
+  const taglish = data.cohort;
+  const full = data.cohorts?.researcher_final;
+  return taglish.n === 245 && taglish.not_credible === 175 && taglish.credible === 70 && full?.n === 300;
+}
+
 export type ResearchResults = z.infer<typeof researchResults>;

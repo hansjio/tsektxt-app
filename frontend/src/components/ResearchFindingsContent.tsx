@@ -6,12 +6,14 @@ import { CueComparison } from "./CueComparison";
 import { Card } from "./ui/card";
 import { modelNames, type ResearchResults } from "@/lib/research-results";
 
-type Bundle = { status: "ready"; data: ResearchResults } | { status: "missing" | "invalid" | "unavailable" | "loading" };
+type Bundle = { status: "ready"; data: ResearchResults } | { status: "missing" | "invalid" | "wrong_cohort" | "unavailable" | "loading" };
 
 const modelKeys = Object.keys(modelNames) as (keyof typeof modelNames)[];
 const fraction = (value?: number) => value === undefined ? "—" : value.toFixed(3);
 const points = (value: number | null) => value === null ? "—" : `${(value * 100).toFixed(1)} pp`;
 const cell = "px-3 py-2";
+// Enable only after the paper session completes final-cohort cue/IG review.
+const cueAnalysesReviewed = false;
 
 const cohortNames = {
   researcher_final: "Full adjudicated set",
@@ -64,7 +66,8 @@ function AggregateTables({ data }: { data: ResearchResults }) {
           </details>
         );
       })}
-      {data.cue_associations && data.cue_associations.length > 0 && (
+      <p className="text-sm text-muted">Aggregate cue and masking findings are pending final-cohort review. The synthetic live comparison below remains available.</p>
+      {cueAnalysesReviewed && data.cue_associations && data.cue_associations.length > 0 && (
         <section>
           <h3 className="font-semibold">Corpus cue associations</h3>
           <p className="my-2 text-sm text-muted">Risk difference is the difference in not-credible label rates with and without the cue. An em dash indicates an unavailable estimate.</p>
@@ -86,7 +89,7 @@ function AggregateTables({ data }: { data: ResearchResults }) {
           </div>
         </section>
       )}
-      {data.masking && data.masking.length > 0 && (
+      {cueAnalysesReviewed && data.masking && data.masking.length > 0 && (
         <section>
           <h3 className="font-semibold">Model sensitivity to masking</h3>
           <p className="my-2 text-sm text-muted">Mean absolute changes use each model’s not-credible score. An em dash indicates an unavailable estimate.</p>
@@ -136,6 +139,7 @@ export function ResearchFindingsContent() {
     loading: "Loading the aggregate results…",
     missing: "The final aggregate results bundle is missing. The live comparison below is available when the model server is running.",
     invalid: "The aggregate results bundle could not be validated. Check that it is the reviewed defense_results.json export.",
+    wrong_cohort: "This export belongs to another cohort. Use the final 300-record export with 245 Taglish records (175 not credible, 70 credible).",
     unavailable: "Could not load the aggregate results. Reload the page to retry.",
   };
   return (

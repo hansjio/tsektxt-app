@@ -85,6 +85,8 @@ export function ResultSummaryCard({ result, variant = "default" }: { result: Ana
                 <div className="bg-credible" style={{ width: `${m.prob_credible * 100}%` }} />
                 <div className="bg-critical" style={{ width: `${m.prob_not_credible * 100}%` }} />
               </div>
+              <p className="mt-1 text-xs text-muted">{m.calibrated ? `Temperature-scaled; raw P(not credible) ${((m.prob_not_credible_raw ?? m.prob_not_credible) * 100).toFixed(1)}%` : "Raw softmax; temperature scaling unavailable"}</p>
+              {m.truncated && <p className="mt-1 text-xs text-caution">Input truncated to {result.maxLength} tokens; the remaining text was not scored.</p>}
             </li>
           ))}
         </ul>

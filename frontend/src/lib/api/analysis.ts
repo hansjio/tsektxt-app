@@ -1,4 +1,5 @@
 import type { AnalysisResult, AnalysisStatus, FeedbackPayload, HighlightedSpan, ModelResult } from "@/types/analysis";
+import { z } from "zod";
 
 // Real models only: the local FastAPI backend (backend/server.py). No mock mode, no LLM.
 const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
@@ -6,12 +7,20 @@ const STORAGE_KEY = "tsektxt_analyses_v2"; // history lives only in this browser
 const SPANS_PER_MODEL = 8;
 const MIN_RELATIVE_WEIGHT = 0.15;
 
-interface BackendResponse {
-  text: string;
-  max_length: number;
-  n_steps: number;
-  models: ModelResult[];
-}
+const probability = z.number().min(0).max(1);
+const backendResponse = z.object({
+  text: z.string().min(1), max_length: z.number().int().positive(), n_steps: z.number().int().positive(),
+  models: z.array(z.object({
+    key: z.enum(["roberta-tagalog", "mbert", "xlmr"]), name: z.string(),
+    label: z.enum(["credible", "not_credible"]),
+    prob_credible: probability, prob_not_credible: probability,
+    prob_credible_raw: probability, prob_not_credible_raw: probability,
+    calibrated: z.boolean(), temperature: z.number().positive(), truncated: z.boolean(),
+    completeness_rel_error: z.number().nonnegative(), ig_steps: z.number().int().positive(),
+    words: z.array(z.object({ word: z.string(), start: z.number().int().nonnegative(), end: z.number().int().nonnegative(), attr: z.number().nullable() })),
+  })).length(3).refine((models) => new Set(models.map((m) => m.key)).size === 3),
+});
+type BackendResponse = z.infer<typeof backendResponse>;
 
 function readAll(): AnalysisResult[] {
   if (typeof window === "undefined") return [];
@@ -89,6 +98,8 @@ function toResult(data: BackendResponse): AnalysisResult {
 }
 
 export async function analyzeText(sourceText: string, { saveHistory = true } = {}): Promise<AnalysisResult> {
+  if (!sourceText.trim()) throw new Error("Paste a post first.");
+  if (Array.from(sourceText).length > 5000) throw new Error("Use at most 5,000 characters per check.");
   let response: Response;
   try {
     response = await fetch(`${baseUrl}/api/analyze`, {
@@ -97,11 +108,16 @@ export async function analyzeText(sourceText: string, { saveHistory = true } = {
       body: JSON.stringify({ text: sourceText }),
     });
   } catch {
-    throw new Error("Cannot reach the model server. Is the backend window still running? (README, step 3)");
+    throw new Error("Cannot reach the model server. Start the backend and wait for 'Demo ready' in its terminal, then retry.");
   }
-  if (!response.ok) throw new Error(`The model server returned an error (${response.status}).`);
+  if (!response.ok) {
+    const failure = await response.json().catch(() => null);
+    throw new Error(typeof failure?.detail === "string" ? failure.detail : `The model server returned an error (${response.status}). Check its terminal and retry.`);
+  }
   // The backend strips the text, so offsets refer to the trimmed text.
-  const result = toResult((await response.json()) as BackendResponse);
+  const parsed = backendResponse.safeParse(await response.json());
+  if (!parsed.success) throw new Error("The model server returned incomplete results. Restart the backend with the current app code.");
+  const result = toResult(parsed.data);
   if (saveHistory) writeAll([result, ...readAll()]);
   return result;
 }

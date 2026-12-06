@@ -34,6 +34,7 @@ from calibrate import calibrate_p_credible, load_temperature  # noqa: E402  (ven
 from fastapi import FastAPI, HTTPException  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
+from model_registry import load_released, model_specs  # noqa: E402
 
 DISPLAY = {"roberta-tagalog": "RoBERTa-Tagalog", "mbert": "mBERT", "xlmr": "XLM-RoBERTa"}
 MODELS: dict = {}
@@ -42,12 +43,18 @@ LOCK = threading.Lock()  # one analysis at a time keeps CPU/RAM predictable
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    # Keep the laptop responsive; explicit CPU also avoids incidental GPU contention.
+    interpret.DEV = "cpu"
+    interpret.torch.set_num_threads(int(os.environ.get("TSEKTXT_CPU_THREADS", "2")))
     for name in interpret.NAMES:
-        MODELS[name] = interpret.load(name)
+        MODELS[name] = load_released(name, interpret.DEV)
     if not load_temperature(interpret.NAMES[0])[1]:
         print("Note: no results/calibration.json yet, so the page shows raw (uncalibrated) percentages.", file=sys.stderr)
     print("All models loaded. Demo ready.", file=sys.stderr)
-    yield
+    try:
+        yield
+    finally:
+        MODELS.clear()
 
 
 app = FastAPI(title="TsekTxt local demo", lifespan=lifespan)
@@ -73,10 +80,11 @@ def aligned_words(text: str, words: list[dict]) -> list[dict]:
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "models_loaded": list(MODELS), "max_length": interpret.MAXLEN, "device": interpret.DEV,
+    ready = set(MODELS) == set(model_specs())
+    return {"ok": ready, "models_loaded": list(MODELS), "max_length": interpret.MAXLEN, "device": interpret.DEV,
             "code_from": "TSEKTXT_TRAINING_DIR" if _override else "vendor",
-            "model_revisions": interpret.CFG.get("hub", {}).get("revisions", {}),
-            "calibrated": load_temperature(interpret.NAMES[0])[1]}
+            "model_revisions": {name: spec["revision"] for name, spec in model_specs().items()},
+            "calibrated": all(load_temperature(name)[1] for name in interpret.NAMES)}
 
 
 @app.post("/api/analyze")
@@ -84,8 +92,12 @@ def analyze(req: Req):
     text = req.text.strip()
     if not text:
         raise HTTPException(400, "Empty text")
+    if set(MODELS) != set(model_specs()):
+        raise HTTPException(503, "Models are not ready. Check the backend terminal.")
     results = []
-    with LOCK:
+    if not LOCK.acquire(blocking=False):
+        raise HTTPException(503, "Another analysis is running. Wait for it to finish and retry.")
+    try:
         for name, (tok, model, path) in MODELS.items():
             r = interpret.explain(tok, model, text, n_steps=req.n_steps)  # IG attributions are not affected by T
             T, calibrated = load_temperature(name)
@@ -94,18 +106,21 @@ def analyze(req: Req):
                 "key": name,
                 "name": DISPLAY.get(name, name),
                 "source": path,
-                "revision": None if Path(path).exists() else interpret.CFG.get("hub", {}).get("revisions", {}).get(name),
-                "label": r["pred_name"],  # credible | not_credible (from id2label)
+                "revision": model_specs()[name]["revision"],
+                "label": "not_credible" if r["prob_not_credible"] >= r["prob_credible"] else "credible",
                 "prob_credible": p_cr,
                 "prob_not_credible": 1 - p_cr,
                 "prob_credible_raw": r["prob_credible"],
                 "prob_not_credible_raw": r["prob_not_credible"],
                 "calibrated": calibrated,
                 "temperature": T,
-                "truncated": r["truncated"],
+                # Counting covered words misses truncation inside the final word.
+                "truncated": len(tok(text, truncation=False)["input_ids"]) > interpret.MAXLEN,
                 "words": aligned_words(text, r["words"]),
                 "completeness_rel_error": r["completeness"]["rel_error"],
                 "ig_steps": r["completeness"]["n_steps"],
                 "id2label": {str(k): v for k, v in (model.config.id2label or {}).items()},
             })
+    finally:
+        LOCK.release()
     return {"text": text, "max_length": interpret.MAXLEN, "n_steps": req.n_steps, "notes": interpret.NOTES, "models": results}

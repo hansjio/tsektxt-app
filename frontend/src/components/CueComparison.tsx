@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { analyzeText } from "@/lib/api/analysis";
+import { maskCues, rawScore, scoreChange } from "@/lib/comparison";
 import type { AnalysisResult, ModelResult } from "@/types/analysis";
 import { Button } from "./ui/button";
 import { HighlightedText } from "./results/HighlightedText";
@@ -10,16 +11,7 @@ const example = "Basahin ang public profiles nina Leni Robredo at Ferdinand Marc
 const exampleCues = "Leni Robredo\nFerdinand Marcos Jr.";
 const inputClass = "w-full rounded-xl border border-border bg-white p-3 text-sm text-ink disabled:opacity-70";
 const percentage = (score: number) => (100 * score).toFixed(2);
-const rawScore = (model: ModelResult) => model.prob_not_credible_raw ?? model.prob_not_credible;
 const label = (model: ModelResult) => model.label === "credible" ? "Credible" : "Not credible";
-
-function maskCues(text: string, terms: string) {
-  const cues = terms.split("\n").map((cue) => cue.trim()).filter(Boolean);
-  if (cues.length === 0) return text;
-  const escaped = cues.sort((a, b) => b.length - a.length).map((cue) => cue.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${escaped.join("|")})(?![\\p{L}\\p{N}_])`, "giu");
-  return text.replace(pattern, "[MASKED]");
-}
 
 function Attribution({ title, result }: { title: string; result: AnalysisResult }) {
   return (
@@ -128,13 +120,13 @@ export function CueComparison() {
                 {results[0].models.map((model) => {
                   const after = results[1].models.find((candidate) => candidate.key === model.key);
                   if (!after) return null;
-                  const delta = rawScore(after) - rawScore(model);
+                  const delta = scoreChange(model, after);
                   return (
                     <tr key={model.key} className="border-b border-border/60">
                       <th scope="row" className="p-2">{model.name}</th>
                       <td className="p-2">{label(model)} · {percentage(rawScore(model))}%</td>
                       <td className="p-2">{label(after)} · {percentage(rawScore(after))}%</td>
-                      <td className="p-2 tabular-nums">{delta > 0 ? "+" : ""}{percentage(delta)} pp</td>
+                      <td className="p-2 tabular-nums">{delta > 0 ? "+" : ""}{delta.toFixed(2)} pp</td>
                     </tr>
                   );
                 })}

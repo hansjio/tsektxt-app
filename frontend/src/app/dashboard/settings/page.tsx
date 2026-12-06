@@ -61,7 +61,7 @@ export default function SettingsPage() {
       <Card className="p-5">
         <h2 className="text-xl font-semibold">About this demo</h2>
         <p className="mt-2 text-sm text-muted">
-          Research demo for the TsekTxt thesis. Models: hansjio/tsektxt-roberta-tagalog, hansjio/tsektxt-mbert, hansjio/tsektxt-xlmr. Explanations: Captum Integrated Gradients. No accounts, no external AI service.
+          Research demo for the TsekTxt thesis. Models: hansjio/tsektxt-roberta-tagalog, hansjio/tsektxt-mbert, hansjio/tsektxt-xlmr. Explanations: Captum Integrated Gradients. No accounts required.
         </p>
       </Card>
     </div>

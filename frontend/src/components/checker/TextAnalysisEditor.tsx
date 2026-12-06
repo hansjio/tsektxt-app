@@ -41,12 +41,17 @@ export function TextAnalysisEditor({
   const shownModel = result?.models.find((m) => m.key === modelKey) ?? result?.models[0];
 
   function handleFile(file: File) {
+    if (loading) return;
     if (!file.name.toLowerCase().endsWith(".txt")) {
       setUploadMessage("Unsupported file. Use a .txt file (or paste the text).");
       return;
     }
-    setUploadMessage(`Loaded ${file.name}.`);
-    void file.text().then((content) => onChange(content));
+    if (file.size > 100_000) { setUploadMessage("Use a small .txt file with one post (at most 5,000 characters)."); return; }
+    void file.text().then((content) => {
+      if (Array.from(content).length > 5000) { setUploadMessage("The file exceeds 5,000 characters. Paste a shorter excerpt."); return; }
+      setUploadMessage(`Loaded ${file.name}.`);
+      onChange(content);
+    }).catch(() => setUploadMessage("Could not read this file. Paste its text instead."));
   }
 
   function onFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -62,7 +67,7 @@ export function TextAnalysisEditor({
   }
 
   return (
-    <section className="rounded-[1.75rem] border border-border/70 bg-white p-4 sm:p-5" aria-labelledby="editor-heading">
+    <fieldset disabled={loading} className="min-w-0 rounded-[1.75rem] border border-border/70 bg-white p-4 sm:p-5" aria-labelledby="editor-heading">
       <div className="flex flex-col items-center gap-3 text-center">
         <div>
           <h1 id="editor-heading" className="text-2xl font-black tracking-[0.015em] sm:text-3xl">Check Taglish content</h1>
@@ -153,6 +158,8 @@ export function TextAnalysisEditor({
               />
             ) : (
               <textarea
+                aria-label="Post text"
+                maxLength={5000}
                 aria-describedby="editor-help editor-count"
                 className="max-h-[300px] min-h-[240px] w-full resize-y rounded-[1.5rem] border border-border bg-white p-5 pt-5 leading-7 text-ink transition placeholder:text-muted focus:border-primary sm:max-h-none sm:min-h-[360px] sm:pt-16"
                 placeholder="Paste a Taglish election-related post, caption, or thread excerpt..."
@@ -167,7 +174,7 @@ export function TextAnalysisEditor({
         <span id="editor-help">{tooShort ? "Under 100 words: shorter than most training articles, so verdicts are less reliable." : "Models read the first 128 tokens."}</span>
       </div>
       <div className="mt-4 flex justify-center sm:mt-5">
-        <Button onClick={onAnalyze} disabled={loading || value.trim().length === 0} className="w-full sm:w-auto sm:min-w-56">
+        <Button onClick={onAnalyze} disabled={loading || value.trim().length === 0 || Array.from(value).length > 5000} className="w-full sm:w-auto sm:min-w-56">
           {loading ? "Running 3 models..." : "Check with all three models"}
         </Button>
       </div>
@@ -193,6 +200,6 @@ export function TextAnalysisEditor({
         </div>
         {uploadMessage ? <p className="mt-3 text-sm text-primary" role="status">{uploadMessage}</p> : null}
       </div>
-    </section>
+    </fieldset>
   );
 }

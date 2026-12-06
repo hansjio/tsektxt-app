@@ -1,4 +1,4 @@
-# TsekTxt one-click start (Windows). Normally run by double-clicking start.bat in the app folder.
+﻿# TsekTxt one-click start (Windows). Normally run by double-clicking start.bat in the app folder.
 # First run: finds or installs Python 3.12 and Node.js, creates .venv, installs the backend packages and the
 # frontend npm packages, downloads the 3 models (about 1.5 to 2.5 GB, a few minutes). Later runs just start.
 # Then starts the backend and the frontend in two windows, waits until the models are loaded, opens the browser.
@@ -11,12 +11,7 @@ $App      = Split-Path -Parent $PSScriptRoot
 $Backend  = Join-Path $App "backend"
 $Frontend = Join-Path $App "frontend"
 $VenvPy   = Join-Path $App ".venv\Scripts\python.exe"
-$Models   = @(
-  "hansjio/tsektxt-roberta-tagalog@3fcc2128c9a63a566356353264e632945ffc97cc",
-  "hansjio/tsektxt-mbert@c57a9116e62d7644d26464d5275ef95a9719baef",
-  "hansjio/tsektxt-xlmr@d33a2cd5f78c2efd242edf32126b7da7e70a3178"
-)
-$OkPython = @("3.12", "3.11", "3.13")   # 3.12 is the tested one; torch/pyyaml wheels exist for all three
+$OkPython = @("3.12")   # supported demo Python version
 
 function Fail($msg) { Write-Host "`nSTOP: $msg" -ForegroundColor Red; exit 1 }
 function Step($msg) { Write-Host "`n== $msg" -ForegroundColor Cyan }
@@ -25,7 +20,11 @@ function Ask($q) { $a = Read-Host "$q [Y/n]"; return ($a -eq "" -or $a -match "^
 function Refresh-Path { $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User") }
 function Hash($f) { if (Test-Path $f) { (Get-FileHash $f -Algorithm SHA256).Hash } else { "none" } }
 function Listening($port) { [bool](Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) }
-function Healthy { try { $h = Invoke-RestMethod -Uri "http://localhost:$BackendPort/api/health" -TimeoutSec 5; if ($h.ok -and $h.models_loaded.Count -eq 3) { return $h } } catch { }; return $null }
+function Healthy { try { $h = Invoke-RestMethod -Uri "http://localhost:$BackendPort/api/health" -TimeoutSec 5; if ($h.ok -and $h.models_loaded.Count -eq 3) {
+  $matching = $true
+  foreach ($key in @("roberta-tagalog", "mbert", "xlmr")) { if ($h.model_revisions.$key -ne $ExpectedRevisions.$key) { $matching = $false } }
+  if ($matching) { return $h }
+} } catch { }; return $null }
 
 Write-Host "TsekTxt local demo  ($App)" -ForegroundColor Green
 
@@ -70,7 +69,7 @@ if (-not $venvOk) {
   & $exe @pyArgs
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path $VenvPy)) { Fail "Could not create .venv." }
 }
-$req = Join-Path $Backend "requirements.txt"; $reqStamp = Join-Path $App ".venv\tsektxt-requirements.sha256"
+$req = Join-Path $Backend "requirements.lock.txt"; $reqStamp = Join-Path $App ".venv\tsektxt-requirements.sha256"
 if ((Hash $req) -ne (Get-Content $reqStamp -ErrorAction SilentlyContinue)) {
   Write-Host "Installing the backend packages (torch, transformers, captum, ...). First time: about 1 GB, 5 to 10 minutes."
   & $VenvPy -m pip install --disable-pip-version-check --upgrade pip | Out-Null
@@ -84,9 +83,9 @@ Write-Host "OK: backend packages"
 
 # ---------------------------------------------------------------- 2. Node.js
 Step "2/5 Node.js and the web page packages"
-function Node-Major { try { [int]((node -v) -replace "^v(\d+).*", '$1') } catch { 0 } }
+function Node-Major { try { & node -e "const [a,b]=process.versions.node.split('.').map(Number); console.log(a > 20 || (a === 20 && b >= 9) ? 20 : 0)" } catch { 0 } }
 if (-not (Get-Command node -ErrorAction SilentlyContinue) -or (Node-Major) -lt 20) {
-  Note "Node.js 20 or newer was not found."
+  Note "Node.js 20.9 or newer was not found."
   if ((Get-Command winget -ErrorAction SilentlyContinue) -and (Ask "Install Node.js LTS now with winget (about 30 MB; Windows may ask for permission)?")) {
     winget install -e --id OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements
     Refresh-Path
@@ -97,29 +96,24 @@ $lock = Join-Path $Frontend "package-lock.json"; $npmStamp = Join-Path $Frontend
 if (-not (Test-Path (Join-Path $Frontend "node_modules")) -or (Hash $lock) -ne (Get-Content $npmStamp -ErrorAction SilentlyContinue)) {
   Write-Host "Installing the web page packages (npm, 1 to 3 minutes)..."
   Push-Location $Frontend
-  try { npm install --no-audit --no-fund; $code = $LASTEXITCODE } finally { Pop-Location }
-  if ($code -ne 0) { Fail "npm install failed (see the messages above). Check the internet connection and run start.bat again." }
+  try { npm ci --no-audit --no-fund; $code = $LASTEXITCODE } finally { Pop-Location }
+  if ($code -ne 0) { Fail "npm ci failed (see the messages above). Check the internet connection and run start.bat again." }
   Hash $lock | Set-Content $npmStamp
 }
 $envLocal = Join-Path $Frontend ".env.local"
 if (-not (Test-Path $envLocal)) { "NEXT_PUBLIC_API_BASE_URL=http://localhost:$BackendPort" | Set-Content $envLocal -Encoding ascii }
 Write-Host "OK: node $(node -v), web page packages"
 
+# Resolve backend imports independently of the caller's working directory.
+Push-Location $App
+try { $ExpectedRevisions = & $VenvPy -c "import sys,json; sys.path.insert(0,'backend'); from model_registry import model_specs; print(json.dumps({k:v['revision'] for k,v in model_specs().items()}))" | ConvertFrom-Json } finally { Pop-Location }
 # ---------------------------------------------------------------- 3. models
 Step "3/5 The 3 models (Hugging Face)"
-$hub = if ($env:HF_HUB_CACHE) { $env:HF_HUB_CACHE } elseif ($env:HF_HOME) { Join-Path $env:HF_HOME "hub" } else { Join-Path $env:USERPROFILE ".cache\huggingface\hub" }
-$missing = @($Models | Where-Object {
-  $parts = $_ -split "@", 2
-  $snapshot = Join-Path $hub (("models--" + $parts[0].Replace("/", "--")) + "\snapshots\" + $parts[1])
-  -not (Test-Path $snapshot)
-})
-if ($missing.Count -gt 0) {
-  Write-Host "First run: downloading $($missing.Count) model(s), about 0.5 to 1 GB each. This takes a few minutes; it happens only once."
-  $dl = "from huggingface_hub import snapshot_download`nimport sys`nfor item in sys.argv[1:]:`n    repo, revision = item.rsplit('@', 1)`n    print('  ', repo, revision, '->', snapshot_download(repo, revision=revision), flush=True)"
-  & $VenvPy -c $dl @missing
-  if ($LASTEXITCODE -ne 0) { Fail "Model download failed. Check the internet connection and run start.bat again." }
-}
-Write-Host "OK: models are in $hub"
+& $VenvPy (Join-Path $PSScriptRoot "prepare_models.py")
+if ($LASTEXITCODE -ne 0) { Fail "Model preparation failed. Check the connection and rerun; partial downloads resume." }
+# Override an existing .env.local too, so custom ports cannot silently target an old backend.
+$env:NEXT_PUBLIC_API_BASE_URL = "http://localhost:$BackendPort"
+if (-not $env:TSEKTXT_CPU_THREADS) { $env:TSEKTXT_CPU_THREADS = "2" }
 
 # ---------------------------------------------------------------- 4. start
 Step "4/5 Starting the model server and the web page (two new windows; leave them open)"
@@ -132,7 +126,7 @@ if (Listening $BackendPort) {
 }
 if (Listening $FrontendPort) { Write-Host "Something is already running on port $FrontendPort (assuming it is the TsekTxt web page)." }
 else {
-  $cmd = "`$Host.UI.RawUI.WindowTitle='TsekTxt web page (close to stop)'; npm run dev -- --port $FrontendPort"
+  $cmd = "`$Host.UI.RawUI.WindowTitle='TsekTxt web page (close to stop)'; npm run dev -- --hostname 127.0.0.1 --port $FrontendPort"
   Start-Process powershell -WorkingDirectory $Frontend -ArgumentList "-NoExit", "-ExecutionPolicy", "Bypass", "-Command", $cmd
 }
 
@@ -147,7 +141,7 @@ $page = "http://localhost:$FrontendPort/checker"
 try { Invoke-WebRequest -Uri $page -UseBasicParsing -TimeoutSec 180 | Out-Null } catch { Note "The web page is still compiling; if the browser shows an error, wait a few seconds and refresh." }
 if ($Warmup) {
   Write-Host "Warm-up analysis (one short post, all 3 models + Integrated Gradients; the result is discarded)..."
-  $body = @{ text = "Comelec eyes debate skipping as basis for candidate disqualification #Halalan2022" } | ConvertTo-Json
+  $body = @{ text = "Practice only: Basahin ang public profiles nina Mara Santos at Leo Reyes bago ihambing ang kanilang plataporma." } | ConvertTo-Json
   $t = Get-Date
   try { $r = Invoke-RestMethod -Uri "http://localhost:$BackendPort/api/analyze" -Method Post -ContentType "application/json; charset=utf-8" -Body $body -TimeoutSec 600 }
   catch { Fail "Warm-up analysis failed: $($_.Exception.Message)" }
