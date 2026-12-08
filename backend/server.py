@@ -40,6 +40,7 @@ def _load_dotenv_if_present() -> None:
 
 
 _load_dotenv_if_present()
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
 _override = os.environ.get("TSEKTXT_TRAINING_DIR")
 TRAINING = Path(_override).resolve() if _override else HERE / "vendor"

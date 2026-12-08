@@ -15,19 +15,25 @@ Web demo and research showcase for **TsekTxt**, a benchmark and interpretability
   - **Layer 1 (Exact token & phrase attributions):** Captum Layer Integrated Gradients (`Phrase IG`) aggregated over grammatical phrases, shown as green (pushes toward *credible*) and red (pushes toward *not credible*) highlights with an anchored hover/click popover and an inline `Not read by this model (128-token limit)` marker when input exceeds 128 subword tokens.
   - **Layer 2 (Deterministic summary + optional LLM narrator):** Always-available deterministic plain-language explanation from calibrated probabilities and top phrase attributions, optionally enriched by a user-supplied Gemini or OpenAI-compatible API key.
 - **Corpus-Aligned Cleaning Preview:** *Before* / *After* view showing Unicode normalization (`ftfy`) and URL/mention/email masking (`[URL]`, `@user`, `[EMAIL]`) applied identically to training.
-- **Research & Methodology Pages (`/`, `/research`, `/methodology`, `/dashboard`, `/dashboard/settings`, `/privacy`):** Live metrics and calibration tables synchronized from the Stage 7 training bundle (`frontend/src/data/research_v2.json`).
+- **Research & Methodology Pages (`/`, `/research`, `/methodology`, `/dashboard`, `/dashboard/settings`, `/privacy`):** Live metrics and calibration tables synchronized from the Stage 7 training bundle (`frontend/data/defense_results.json`).
 
 ---
 
 ## Prerequisites
 
-- **Python:** **3.11, 3.12, or 3.13** (Python **3.12** recommended; `backend/requirements.txt` pins dependencies where Python 3.15 lacks wheels such as `pyyaml`)
+- **Python:** **3.11, 3.12, or 3.13** (Python **3.12** recommended; Python `3.14`/`3.15` lack prebuilt wheels for dependencies like `pyyaml` and `sentencepiece`)
 - **Node.js:** **20+** (with `npm`)
-- **Disk & Network:** First startup downloads the three pinned `v2` checkpoints from Hugging Face Hub (~1.5–2.5 GB total, cached locally in Hugging Face cache) unless local checkpoints are already present.
+- **macOS Tip (Apple Silicon & Intel):** Install tested versions via Homebrew:
+  ```bash
+  brew install python@3.12 node
+  ```
+- **Disk & Network:** First startup downloads the three pinned `v2` checkpoints from Hugging Face Hub (~1.5–2.5 GB total, cached locally in `~/.cache/huggingface/hub/` or `%USERPROFILE%\.cache\huggingface\hub\`) unless local checkpoints are already present. On macOS and Windows CPU machines, models run reliably on CPU.
 
 ---
 
-## Quick Start (Windows)
+## Quick Start
+
+### Windows
 
 From the `tsektxt-app` root, double-click or run:
 
@@ -35,10 +41,21 @@ From the `tsektxt-app` root, double-click or run:
 start.bat
 ```
 
-`scripts/start.ps1` automatically checks Python (`3.12` / `3.11` / `3.13`) and Node.js (`>=20`), creates `.venv` if missing, installs `backend/requirements.txt` and `frontend/node_modules`, pre-caches the pinned Hugging Face checkpoints, and launches:
+### macOS (Apple Silicon / Intel) & Linux
+
+From Terminal inside `tsektxt-app`:
+
+```bash
+chmod +x start.sh
+./start.sh
+```
+
+Both `scripts/start.ps1` (Windows) and `start.sh` (macOS/Linux) automatically check Python (`3.12` / `3.11` / `3.13`) and Node.js (`>=20`), create `.venv`, install `backend/requirements.txt` and `frontend/node_modules`, pre-cache the pinned Hugging Face checkpoints, and launch:
 
 - **Frontend:** http://localhost:3000 (Live Checker at http://localhost:3000/checker)
 - **Backend API:** http://localhost:8000
+
+Optional macOS/Linux flags: `./start.sh --warmup` (runs one sample post before opening the browser), `./start.sh --prod` (Next.js production build), `./start.sh --no-browser`. Stop both servers with `Ctrl+C`.
 
 ---
 
@@ -97,8 +114,10 @@ Terminal 1 (backend):
 
 ```bash
 cd backend
-../.venv/Scripts/python.exe -m uvicorn server:app --port 8000   # Windows
-# or: uvicorn server:app --port 8000                            # inside activated .venv
+# macOS / Linux:
+../.venv/bin/python -m uvicorn server:app --port 8000
+# Windows:
+../.venv/Scripts/python.exe -m uvicorn server:app --port 8000
 ```
 
 Terminal 2 (frontend — dev or production):
