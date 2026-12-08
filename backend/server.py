@@ -254,8 +254,8 @@ def _build_deterministic_why(req: ExplainWhyReq) -> dict:
             for m in cr_models
         )
         verdict_summary = (
-            f"The models split ({nc_votes} of {n_models} Not credible): {nc_desc} flagged Not credible, "
-            f"whereas {cr_desc} leaned Credible—showing that different surface cues pulled in opposite directions."
+            f"The models disagreed ({nc_votes} of {n_models} said Not credible): {nc_desc} flagged Not credible, "
+            f"while {cr_desc} leaned Credible — showing each AI model picked up on different wording clues."
         )
 
     model_notes: list[str] = []
@@ -279,10 +279,13 @@ def _build_deterministic_why(req: ExplainWhyReq) -> dict:
             ctrl_drop = mask.get("control_span_abs_drop")
             if ctrl_drop is not None:
                 ctrl_val = float(ctrl_drop)
-                verdict_tag = "verified active driver" if top_drop > ctrl_val * 1.25 and top_drop >= 0.05 else "comparable to control"
-                mask_clause = f" (masking shifted the score by {top_drop:.2f} vs. {ctrl_val:.2f} control — {verdict_tag})"
+                if top_drop > ctrl_val * 1.25 and top_drop >= 0.05:
+                    verdict_tag = "confirming this phrase actively drove the verdict"
+                else:
+                    verdict_tag = "similar to hiding a neutral phrase, so no single phrase controlled the result alone"
+                mask_clause = f" (hiding this phrase changed the score by {top_drop:.2f} vs. {ctrl_val:.2f} when hiding a neutral phrase — {verdict_tag})"
             else:
-                mask_clause = f" (masking shifted the score by {top_drop:.2f})"
+                mask_clause = f" (hiding this phrase changed the score by {top_drop:.2f})"
 
         primary = top_nc[0] if (m.get("label") == "not_credible" and top_nc) or not top_cr else top_cr[0] if top_cr else (top_nc[0] if top_nc else None)
         secondary = top_cr[0] if primary is (top_nc[0] if top_nc else None) and top_cr else (top_nc[0] if primary is (top_cr[0] if top_cr else None) and top_nc else None)
@@ -301,11 +304,11 @@ def _build_deterministic_why(req: ExplainWhyReq) -> dict:
             else:
                 sentence += "."
         else:
-            sentence = f"{name} leaned {label} ({pred_pct:.1f}%), with no single phrase dominating attribution."
+            sentence = f"{name} leaned {label} ({pred_pct:.1f}%), with no single phrase dominating its decision."
         if m.get("mainly_sensitive_to_wording_or_formatting"):
-            sentence += " Most attribution fell on excluded grammar/formatting words rather than claim content."
+            sentence += " Notice: this model reacted mostly to small filler words or punctuation rather than the main claim."
         if m.get("truncated"):
-            sentence += " Only the first 128 tokens were scored."
+            sentence += " Only the first 128 tokens (roughly 90–100 words) were read."
         model_notes.append(sentence)
 
     caveats: list[str] = []
@@ -322,8 +325,8 @@ def _build_deterministic_why(req: ExplainWhyReq) -> dict:
         caveats.append("Short negated verification phrases may not reverse a credible lean when paired with institutional names.")
 
     overview = (
-        f"{verdict_summary} Because these models were trained on 2016–2019 Philippine news and fact-check articles, "
-        "their verdicts reflect stylistic and lexical patterns in that corpus rather than independent fact-checking."
+        f"{verdict_summary} Because these AI models were trained on 2016–2019 Philippine news articles rather than live fact-checking databases, "
+        "their verdicts reflect writing-style clues from that dataset rather than whether a claim is actually true."
     )
     return {
         "mode": "deterministic_fallback",
@@ -333,7 +336,7 @@ def _build_deterministic_why(req: ExplainWhyReq) -> dict:
         "model_reasons": model_notes,
         "caveats": caveats,
         "weights_guide": (
-            "100% equals the single strongest phrase for that model; percentages compare relative attribution share, not factual truth."
+            "100% equals the single strongest phrase clue for that model; percentages compare relative influence share, not factual truth."
         ),
     }
 

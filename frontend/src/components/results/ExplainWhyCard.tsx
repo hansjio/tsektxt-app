@@ -120,7 +120,7 @@ export function ExplainWhyCard({ result }: { result: AnalysisResult }) {
             </button>
           </p>
         ) : null}
-        <p>Generated solely from the three classifiers&apos; outputs; never alters verdicts or weights.</p>
+        <p>Written purely from the three models&apos; scores and wording clues above; never changes any verdict.</p>
       </div>
     </div>
   );

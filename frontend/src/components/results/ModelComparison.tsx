@@ -23,7 +23,7 @@ export function ModelComparison({
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        The three models are shown side by side and are not ranked. Highlighted phrases show what each model relied on most after filtering out standalone grammar words; open &ldquo;Technical details&rdquo; on any model for calibration and raw token diagnostics.
+        All three AI models are shown side by side (none is treated as the single best judge). Colored highlights show the main phrases each model relied on after hiding minor grammar words; open &ldquo;Technical details&rdquo; below any model for raw math, calibration, and token diagnostics.
       </p>
       {models.map((m) => {
         const ownSpans = spans.filter((s) => s.model === m.key);
@@ -75,7 +75,7 @@ export function ModelComparison({
 
             {m.mainly_sensitive_to_wording_or_formatting ? (
               <p className="mt-2 text-xs italic text-caution">
-                Note: over half of this model&apos;s attribution fell on isolated function words or formatting rather than a claim phrase.
+                Notice: more than half of this model&apos;s focus went to small filler words or formatting rather than a main claim phrase.
               </p>
             ) : null}
 

@@ -200,7 +200,7 @@ export function InlineHighlightedText({
           </div>
           <p className="mt-2 text-xs leading-relaxed text-muted">{activeSpan.explanation}</p>
           <p className="mt-1.5 text-[11px] italic text-muted">
-            Attributed at this position in context (repeated words elsewhere may lean differently).
+            Measured in this exact sentence spot — if the same words appear later in a different context, they can push the model differently.
           </p>
         </div>
       ) : null}

@@ -28,7 +28,7 @@ function buildPlainReport(result: AnalysisResult): string {
     "Model probabilities (news-calibrated):",
     ...verdictLines,
     "",
-    "Top Phrase IG drivers:",
+    "Main wording clues:",
     ...topLines,
     "",
     "Scored text:",

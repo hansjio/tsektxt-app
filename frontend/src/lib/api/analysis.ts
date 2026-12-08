@@ -134,7 +134,7 @@ function spansFor(model: ModelResult, offsets: number[]): HighlightedSpan[] {
           rank: i + 1,
           isPhrase: true,
           entityTypes: p.entity_types ?? [],
-          explanation: `For ${model.name}, this phrase ranks #${i + 1} (${Math.round((Math.abs(p.signed_attr) / maxAbs) * 100)}% relative influence), pushing toward "${direction === "not_credible" ? "not credible" : "credible"}". This shows what the model relied on, not whether the claim is true.`,
+          explanation: `Clue #${i + 1} for ${model.name} (${Math.round((Math.abs(p.signed_attr) / maxAbs) * 100)}% as strong as its top clue): pushed the score toward "${direction === "not_credible" ? "not credible" : "credible"}". This reflects wording the AI noticed, not whether the claim is true.`,
         } satisfies HighlightedSpan;
       });
   }
@@ -158,7 +158,7 @@ function spansFor(model: ModelResult, offsets: number[]): HighlightedSpan[] {
         weight: Math.abs(w.attr) / maxAbs,
         attribution: w.attr,
         rank: i + 1,
-        explanation: `For ${model.name}, this word ranks #${i + 1} (${Math.round((Math.abs(w.attr) / maxAbs) * 100)}% relative influence), pushing toward "${direction === "not_credible" ? "not credible" : "credible"}". This shows what the model relied on, not whether the claim is true.`,
+        explanation: `Clue #${i + 1} for ${model.name} (${Math.round((Math.abs(w.attr) / maxAbs) * 100)}% as strong as its top clue): pushed the score toward "${direction === "not_credible" ? "not credible" : "credible"}". This reflects wording the AI noticed, not whether the claim is true.`,
       } satisfies HighlightedSpan;
     });
 }

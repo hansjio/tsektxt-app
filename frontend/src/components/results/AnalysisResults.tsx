@@ -41,8 +41,8 @@ export function AnalysisResults({
       </ResultAccordion>
       <ResultAccordion
         key={`factors-${result.id}`}
-        title="Top phrases & reliability check"
-        description="Strongest phrases per model and live masking check"
+        title="Key phrases & hide-phrase check"
+        description="Strongest wording clues per model and how the score shifts when the top phrase is hidden"
         defaultOpen
       >
         <FactorList spans={result.highlightedSpans} models={result.models} />
@@ -50,7 +50,7 @@ export function AnalysisResults({
       <ResultAccordion
         key={`highlights-${result.id}`}
         title="Highlighted source text"
-        description="Phrase-level Integrated Gradients highlights, one model at a time"
+        description="See which phrases pushed each model toward Credible or Not credible"
         defaultOpen
       >
         <HighlightedText text={result.sourceText} spans={result.highlightedSpans} models={result.models} />
@@ -77,7 +77,7 @@ export function AnalysisResults({
           <MentionsSummary mentions={result.mentions} />
         </ResultAccordion>
       ) : null}
-      <ResultAccordion title="Three-model comparison" description="Phrase highlights side by side, plus technical details on demand">
+      <ResultAccordion title="Three-model comparison" description="Side-by-side phrase clues, plus calibration & raw token metrics for reviewers">
         <ModelComparison
           models={result.models}
           igSteps={result.igSteps}

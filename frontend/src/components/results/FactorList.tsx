@@ -16,7 +16,7 @@ export function FactorList({ spans, models }: { spans: HighlightedSpan[]; models
 
             {m.mainly_sensitive_to_wording_or_formatting ? (
               <p className="text-xs italic text-caution">
-                Most attribution fell on wording or formatting rather than a substantive claim phrase.
+                Notice: most of this model&apos;s focus fell on small filler words or punctuation rather than a main claim phrase.
               </p>
             ) : null}
 
@@ -58,12 +58,24 @@ export function FactorList({ spans, models }: { spans: HighlightedSpan[]; models
               <p className="text-xs leading-relaxed text-muted">
                 {mf && mf.top_phrase ? (
                   <>
-                    Masking &ldquo;{mf.top_phrase}&rdquo; shifted score by {mf.top_span_abs_drop.toFixed(2)}
-                    {mf.control_span_abs_drop != null ? ` vs ${mf.control_span_abs_drop.toFixed(2)} control` : ""}
-                    {excludedPct !== null ? `; ${excludedPct}% weight on excluded function words.` : "."}
+                    Hide-phrase check: hiding &ldquo;{mf.top_phrase}&rdquo; shifted the score by{" "}
+                    {mf.top_span_abs_drop.toFixed(2)}
+                    {mf.control_span_abs_drop != null ? (
+                      <>
+                        {" "}
+                        (vs. {mf.control_span_abs_drop.toFixed(2)} when hiding a neutral filler phrase of the same size —{" "}
+                        {mf.top_span_abs_drop > mf.control_span_abs_drop * 1.25 && mf.top_span_abs_drop >= 0.05
+                          ? "confirms this phrase drove the result"
+                          : "similar to a neutral phrase, so other wording also contributed"}
+                        )
+                      </>
+                    ) : null}
+                    {excludedPct !== null
+                      ? `. ${excludedPct}% of focus went to minor grammar words not shown above.`
+                      : "."}
                   </>
                 ) : (
-                  <>{excludedPct}% weight fell on excluded function words.</>
+                  <>{excludedPct}% of the model&apos;s focus went to minor grammar words not shown above.</>
                 )}
               </p>
             ) : null}
@@ -72,7 +84,7 @@ export function FactorList({ spans, models }: { spans: HighlightedSpan[]; models
       })}
 
       <p className="text-xs italic leading-relaxed text-muted">
-        Percentages reflect each phrase&apos;s influence relative to that model&apos;s top phrase (100%); hover any row for the raw attribution delta. These reflect model patterns, not factual truth.
+        Percentages compare how strongly each phrase pushed this model&apos;s score (100% = its strongest clue). Hover any row for the raw math score. Highlighted clues reflect what moved the AI, not factual truth.
       </p>
     </div>
   );

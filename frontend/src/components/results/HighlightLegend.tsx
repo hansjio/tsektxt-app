@@ -7,7 +7,7 @@ export function HighlightLegend() {
       <span className="inline-flex items-center gap-1.5">
         <span className="h-3 w-5 rounded border border-credible/35 bg-credible/20" aria-hidden="true" /> Pushes toward credible
       </span>
-      <span>Phrase Integrated Gradients, top substantive phrases per model</span>
+      <span>Key wording clues per model (minor filler words excluded)</span>
     </div>
   );
 }
