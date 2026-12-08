@@ -1,3 +1,5 @@
+For thesis work, read the [current handoff](../../tsektxt-thesis/docs/HANDOFF.md). The workspace owner prohibits commits and pushes. The generated guidance below covers the frontend framework.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

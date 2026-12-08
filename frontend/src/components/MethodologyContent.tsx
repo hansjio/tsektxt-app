@@ -16,28 +16,29 @@ const sections = [
   {
     icon: BrainCircuit,
     title: "Three models, not ranked",
-    text: "RoBERTa-Tagalog, mBERT and XLM-RoBERTa, each fine-tuned once (single seed) and read up to 128 tokens. The difference between RoBERTa-Tagalog and XLM-RoBERTa was not statistically significant (McNemar p = 0.55), so the demo shows all three side by side and never picks a winner.",
+    text: "RoBERTa-Tagalog, mBERT and XLM-RoBERTa, fine-tuned across three seeds (42, 43, 44) at 128 tokens on leakage-free v2 news splits. On Taglish-245, RoBERTa-Tagalog was not statistically distinguishable from a 128-word trigram TF-IDF baseline (Holm-adjusted McNemar p = 0.405), so the demo shows all three side by side.",
   },
   {
     icon: ShieldQuestion,
-    title: "How the highlights are made",
-    text: "Integrated Gradients (Captum) scores each word: positive = pushed the model toward not credible, negative = toward credible. It shows what a model relied on, not whether the post is false.",
+    title: "How the phrase highlights are made",
+    text: "Syntax-grouped Phrase Integrated Gradients (Captum) scores multi-word phrases along the not-credible minus credible logit margin, while quarantining isolated function words into diagnostics. It shows what a model relied on, not whether the post is false.",
   },
 ];
 
 // Implementation details live here, not in the thesis (the paper describes the demo only at a high level).
 const howItWorks = [
-  "The three fine-tuned models are downloaded once from Hugging Face (hansjio/tsektxt-roberta-tagalog, -mbert, -xlmr), cached on this computer, and run locally. No text leaves the computer.",
-  "A FastAPI back end runs the models and reuses the thesis's own Integrated Gradients code; this Next.js page shows the results.",
-  "Integrated Gradients scores are computed per subword token and summed into whole words, so the three models can be compared word by word. Steps start at 100 and double up to 800 until the completeness error is at most 5%.",
-  "Percentages: one temperature per model, fitted on the internal validation split of the news corpus (results/calibration.json in the training repo), divides the model scores before the softmax. It never changes a verdict. Without that file the page shows raw percentages and says so.",
-  "Posts under 100 words get a low-reliability note, because about 90% of the training articles had 100 words or more. The note is display-only and never changes a verdict.",
+  "Deterministic plain-text cleaning (v2.0.0-rev2026-12-07) normalizes spacing, strips HTML/OOXML/paired Markdown wrappers, and preserves negation, quotes, hashtags, and URLs identically across training, evaluation, and this live app.",
+  "The three Revision v2 models (loaded locally from models/revision_v2_2026-12-07 or pinned Hugging Face releases) run on this computer. No text leaves the computer.",
+  "A FastAPI back end runs the models and reuses the thesis's Phrase Integrated Gradients and post-hoc entity mention extractors; this Next.js page shows the results.",
+  "Phrase Integrated Gradients groups subword attributions into contiguous spans around attribution verbs, negations, and complements, quarantines isolated function words into diagnostics, and flags wording-sensitive cases when excluded function words exceed 50%. Steps start at 100 and double up to 800 until completeness error is at most 5%.",
+  "Percentages: validation temperature scaling (T = 1.5831 RoBERTa-Tagalog, 1.3256 mBERT, 1.5721 XLM-R) halves internal news ECE-15 (0.013–0.017) without changing verdicts. Raw uncalibrated percentages and IG diagnostics live inside the collapsible Technical details toggle.",
+  "Posts under 100 words get a low-reliability note, because roughly 90% of training news articles have 100 words or more. Post-hoc entity and source mentions are extracted strictly after scoring for descriptive context only.",
 ];
 
 const steps = [
-  ["Input text", "You paste a post. Each model reads its first 128 tokens."],
-  ["Three classifications", "Each model returns credible / not credible with a percentage. Not credible is the positive class. Percentages are temperature-scaled (raw value shown next to them)."],
-  ["Word attributions", "Integrated Gradients highlights the words each model leaned on; a completeness check flags rough results."],
+  ["Clean & tokenize", "Your paste is cleaned deterministically. Each model reads up to 128 tokens; any truncated tail is shown."],
+  ["Three calibrated verdicts", "Each model returns credible / not credible (not credible is class 0) with temperature-scaled and raw probabilities."],
+  ["Phrase IG & entities", "Syntax-grouped phrase highlights, excluded function-word diagnostics, and post-hoc entity mentions are shown side by side."],
 ];
 
 export function MethodologyContent({ compact = false }: { compact?: boolean }) {
@@ -80,10 +81,10 @@ export function MethodologyContent({ compact = false }: { compact?: boolean }) {
       <section className="mt-6 rounded-[1.75rem] border border-caution/30 bg-caution/5 p-6">
         <h2 className="text-xl font-semibold">Limits</h2>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted">
-          <li>Single training seed per model; verdicts and highlights can change with another seed.</li>
-          <li>Trained on long news articles (about 90% had 100 words or more). Short social posts are outside that range, so verdicts on them are less reliable and confidence can be high and still wrong.</li>
-          <li>Labels come from the sources, so the models learn source style as well as content.</li>
-          <li>Percentages are temperature-scaled: one number per model, fitted on the internal validation split, softens the raw scores so they match how often the model was right on held-out news articles. It never changes a verdict. It was fitted on long articles, so on short posts the percentages can still be too high.</li>
+          <li>Out-of-domain Taglish macro-F1 remains modest (0.49–0.55 across 3 seeds), with high seed variance for RoBERTa-Tagalog and weak negation sensitivity (0/3 flips on short assertion probes).</li>
+          <li>Trained on long news articles (over 92% exceed 128 tokens); short social posts are outside that range, so verdicts can still be confident and wrong.</li>
+          <li>Labels come from news publishers (training) vs. researcher claim checks (Taglish benchmark), so models still pick up stylistic cues.</li>
+          <li>Validation temperature scaling improves calibration on held-out news articles (ECE-15 0.013–0.017) yet out-of-domain Taglish ECE-15 remains high (0.184–0.394), so high confidence on short social posts is flagged as a weak signal.</li>
         </ul>
         <Link href="/research" className="mt-5 inline-flex min-h-10 items-center rounded-lg bg-white px-4 py-2 text-sm font-semibold text-primary">
           See the study findings and predictor tests <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />

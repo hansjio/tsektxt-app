@@ -4,7 +4,6 @@ import { useState } from "react";
 import { ListChecks } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/beui/tabs";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import type { HighlightedSpan, ModelResult } from "@/types/analysis";
 import { HighlightLegend } from "./HighlightLegend";
 import { InlineHighlightedText } from "./InlineHighlightedText";
@@ -16,7 +15,7 @@ export function HighlightedText({ text, spans, models }: { text: string; spans: 
   const own = spans.filter((s) => s.model === modelKey);
 
   return (
-    <Card className="w-full p-3 text-left shadow-none sm:p-5">
+    <div className="w-full text-left">
       <Tabs value={modelKey} onValueChange={setModelKey}>
         <TabsList aria-label="Model whose highlights are shown" className="mb-3 flex-wrap">
           {models.map((m) => (
@@ -30,31 +29,43 @@ export function HighlightedText({ text, spans, models }: { text: string; spans: 
         text={text}
         spans={own}
         modelName={current?.name}
-        className="w-full rounded-[1.25rem] border border-white/80 bg-white/55 p-4 text-left shadow-inner max-sm:-mx-1 max-sm:w-[calc(100%+0.5rem)]"
+        truncated={current?.truncated}
+        readText={current?.read_text}
+        className="w-full rounded-xl border border-border/70 bg-canvas p-4 text-left"
       />
       <div className="mt-4 flex w-full flex-col items-start gap-3">
         <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <p className="text-sm text-muted">Select a marked word to see its Integrated Gradients score for this model.</p>
+          <p className="text-sm text-muted">Select a marked phrase to inspect its Integrated Gradients influence for this model.</p>
           <Button type="button" variant="secondary" className="min-h-9 shrink-0 px-3 py-1.5 text-xs" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
             <ListChecks className="mr-2 h-4 w-4" aria-hidden="true" />
-            {showAll ? "Hide all words" : "See all words"}
+            {showAll ? "Hide all highlights" : "See all highlights"}
           </Button>
         </div>
+        {current?.mainly_sensitive_to_wording_or_formatting ? (
+          <p className="border-l-2 border-caution pl-3 text-xs text-ink">
+            Note: for {current.name}, most Integrated Gradients weight fell on isolated function words or formatting rather than a substantive claim phrase.
+          </p>
+        ) : null}
         <HighlightLegend />
       </div>
       {showAll ? (
-        <div className="mt-4 grid gap-3" aria-label="All highlighted words">
-          {own.map((span) => (
-            <article key={span.id} className="rounded-[1rem] border border-border/70 bg-white/70 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-semibold">#{span.rank} {span.text}</h3>
-                <span className="rounded-full bg-canvas px-2.5 py-1 text-xs text-muted">{Math.round(span.weight * 100)}% weight</span>
-              </div>
-              <p className="mt-2 text-sm text-muted">{span.explanation}</p>
-            </article>
-          ))}
+        <div className="mt-4 divide-y divide-border/70 border-y border-border/70" aria-label="All highlighted phrases">
+          {own.map((span) => {
+            const isNc = span.direction === "not_credible";
+            return (
+              <article key={span.id} className="py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-ink">#{span.rank} {span.text}</h3>
+                  <span className={`text-xs font-semibold ${isNc ? "text-critical" : "text-credible"}`}>
+                    {isNc ? "Not credible" : "Credible"} · {Math.round(span.weight * 100)}%
+                  </span>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-muted">{span.explanation}</p>
+              </article>
+            );
+          })}
         </div>
       ) : null}
-    </Card>
+    </div>
   );
 }

@@ -1,20 +1,33 @@
 "use client";
 
 import { Eye, EyeOff, FileText, RotateCcw, Trash2 } from "lucide-react";
-import { type DragEvent, type ChangeEvent, useMemo, useRef, useState } from "react";
+import { type DragEvent, type ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { OverflowActions } from "@/components/beui/overflow-actions";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/beui/tabs";
 import { countWords } from "@/lib/utils";
 import { InlineHighlightedText } from "@/components/results/InlineHighlightedText";
-import type { AnalysisResult } from "@/types/analysis";
+import { previewCleaning } from "@/lib/api/analysis";
+import type { AnalysisResult, CleanPreviewPayload } from "@/types/analysis";
 import { SHORT_POST_WORDS } from "@/lib/reliability";
+import { brand } from "@/config/brand";
+
+const STAGE_LABELS: Record<string, string> = {
+  ooxml_escape: "Spreadsheet escapes",
+  encoding_nfc: "Unicode & smart quotes",
+  html_tags: "HTML markup",
+  zero_width_and_controls: "Invisible characters",
+  markdown_and_banners: "Markdown & banners",
+  whitespace: "Extra spacing",
+};
 
 export function TextAnalysisEditor({
   value,
   onChange,
   onAnalyze,
   onLoadSample,
+  applyCleaning,
+  onToggleCleaning,
   loading,
   result,
 }: {
@@ -22,6 +35,8 @@ export function TextAnalysisEditor({
   onChange: (value: string) => void;
   onAnalyze: () => void;
   onLoadSample: () => void;
+  applyCleaning: boolean;
+  onToggleCleaning: (next: boolean) => void;
   loading: boolean;
   result?: AnalysisResult | null;
 }) {
@@ -30,10 +45,34 @@ export function TextAnalysisEditor({
   const [modelKey, setModelKey] = useState("");
   const [highlightMode, setHighlightMode] = useState<"before" | "after">("after");
   const [actionsOpen, setActionsOpen] = useState(false);
+  const [cleanPreview, setCleanPreview] = useState<CleanPreviewPayload | null>(null);
+  const [stepsOpen, setStepsOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const words = useMemo(() => countWords(value), [value]);
   // About 90% of the training articles had 100+ words (THESIS_INPUTS section 2), so shorter posts are outside what the models saw.
   const tooShort = words > 0 && words < SHORT_POST_WORDS;
+
+  useEffect(() => {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      const clearTimer = window.setTimeout(() => setCleanPreview(null), 0);
+      return () => window.clearTimeout(clearTimer);
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void previewCleaning(value)
+        .then((payload) => {
+          if (!cancelled) setCleanPreview(payload);
+        })
+        .catch(() => {
+          if (!cancelled) setCleanPreview(null);
+        });
+    }, 180);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [value]);
 
   const uploadAccept = ".txt";
   const uploadDescription = "Attach a plain-text (.txt) file with one post.";
@@ -72,15 +111,23 @@ export function TextAnalysisEditor({
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3 lg:justify-between">
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
           {result ? (
-            <Tabs value={shownModel?.key ?? ""} onValueChange={setModelKey}>
-              <TabsList aria-label="Model whose highlights are shown">
-                {result.models.map((m) => (
-                  <TabsTrigger key={m.key} value={m.key} className="min-h-10 px-3 text-xs sm:px-4">
-                    {m.name}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Tabs value={shownModel?.key ?? ""} onValueChange={setModelKey}>
+                <TabsList aria-label="Model whose highlights are shown">
+                  {result.models.map((m) => (
+                    <TabsTrigger key={m.key} value={m.key} className="min-h-10 px-3 text-xs sm:px-4">
+                      {m.name}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+              {shownModel ? (
+                <span className={`text-xs font-semibold ${shownModel.label === "not_credible" ? "text-critical" : "text-credible"}`}>
+                  {shownModel.label === "not_credible" ? "Not credible" : "Credible"} ·{" "}
+                  {((shownModel.label === "not_credible" ? shownModel.prob_not_credible : shownModel.prob_credible) * 100).toFixed(1)}%
+                </span>
+              ) : null}
+            </div>
           ) : (
             <span className="text-xs text-muted">Highlights appear here after the check.</span>
           )}
@@ -149,12 +196,14 @@ export function TextAnalysisEditor({
                 spans={result.highlightedSpans.filter((sp) => sp.model === shownModel?.key)}
                 modelName={shownModel?.name}
                 onChange={onChange}
-                className="max-h-[300px] min-h-[240px] w-full overflow-y-auto rounded-[1.5rem] border border-border bg-white p-5 pt-5 text-ink sm:max-h-none sm:min-h-[360px] sm:pt-16"
+                truncated={shownModel?.truncated}
+                readText={shownModel?.read_text}
+                className="max-h-[300px] min-h-[240px] w-full overflow-y-auto rounded-[1.5rem] border border-border bg-white p-5 pt-5 text-ink sm:max-h-[460px] sm:min-h-[360px] sm:pt-16"
               />
             ) : (
               <textarea
                 aria-describedby="editor-help editor-count"
-                className="max-h-[300px] min-h-[240px] w-full resize-y rounded-[1.5rem] border border-border bg-white p-5 pt-5 leading-7 text-ink transition placeholder:text-muted focus:border-primary sm:max-h-none sm:min-h-[360px] sm:pt-16"
+                className="max-h-[300px] min-h-[240px] w-full resize-y rounded-[1.5rem] border border-border bg-white p-5 pt-5 leading-7 text-ink transition placeholder:text-muted focus:border-primary sm:max-h-[460px] sm:min-h-[360px] sm:pt-16"
                 placeholder="Paste a Taglish election-related post, caption, or thread excerpt..."
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
@@ -164,11 +213,84 @@ export function TextAnalysisEditor({
           </div>
       <div id="editor-count" className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
         <span>{words} words - {value.length} characters</span>
-        <span id="editor-help">{tooShort ? "Under 100 words: shorter than most training articles, so verdicts are less reliable." : "Models read the first 128 tokens."}</span>
+        <span id="editor-help">
+          {tooShort
+            ? "Under 100 words: shorter than most training articles (~15-20s on CPU; verdicts are weak signals)."
+            : "Models read the first 128 tokens (longer posts can take several minutes for IG on CPU)."}
+        </span>
       </div>
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs" aria-label="Sample posts">
+        <span className="text-muted">Try a raw sample:</span>
+        {brand.demoPresets.map((preset) => (
+          <button
+            key={preset.label}
+            type="button"
+            onClick={() => onChange(preset.text)}
+            className="text-ink underline decoration-border underline-offset-4 transition-colors hover:text-primary hover:decoration-primary"
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
+      {value.trim().length > 0 && cleanPreview ? (
+        <div className="mt-2.5 border-t border-border/60 pt-2.5 text-left text-xs text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              {cleanPreview.modified ? (
+                <>
+                  {cleanPreview.clean_steps.filter((s) => s.changed).length} formatting{" "}
+                  {cleanPreview.clean_steps.filter((s) => s.changed).length === 1 ? "rule" : "rules"} will normalize this paste before scoring
+                  {" · "}
+                  <button
+                    type="button"
+                    onClick={() => setStepsOpen((v) => !v)}
+                    className="text-ink underline decoration-border underline-offset-4 hover:text-primary"
+                    aria-expanded={stepsOpen}
+                  >
+                    {stepsOpen ? "Hide steps" : "Inspect steps"}
+                  </button>
+                </>
+              ) : (
+                "No formatting cleanup needed."
+              )}
+            </span>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 hover:text-ink">
+              <input
+                type="checkbox"
+                checked={!applyCleaning}
+                onChange={(e) => onToggleCleaning(!e.target.checked)}
+                className="h-3.5 w-3.5 accent-primary"
+              />
+              <span>{cleanPreview.modified ? "Skip cleaning" : "Raw text"}</span>
+            </label>
+          </div>
+          {!applyCleaning && cleanPreview.modified ? (
+            <p className="mt-1 text-caution">
+              Cleaning skipped — formatting tags, escapes, or invisible characters will be scored as pasted.
+            </p>
+          ) : null}
+          {stepsOpen && cleanPreview.modified ? (
+            <ol className="mt-2 space-y-1.5 border-l-2 border-border pl-3">
+              {cleanPreview.clean_steps.map((s) => (
+                <li key={s.step}>
+                  <span className={s.changed ? "font-medium text-ink" : "text-muted"}>
+                    {s.step}. {STAGE_LABELS[s.rule] ?? s.title}
+                  </span>
+                  <span> — {s.changed ? (applyCleaning ? "will update" : "skipped") : "clean"}</span>
+                  {s.changed ? (
+                    <span className="mt-0.5 block break-words text-[11px] text-muted">
+                      Before: {s.before} → After: {s.after}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          ) : null}
+        </div>
+      ) : null}
       <div className="mt-4 flex justify-center sm:mt-5">
         <Button onClick={onAnalyze} disabled={loading || value.trim().length === 0} className="w-full sm:w-auto sm:min-w-56">
-          {loading ? "Running 3 models..." : "Check with all three models"}
+          {loading ? "Running 3 models..." : applyCleaning ? "Check with all three models" : "Check without cleaning"}
         </Button>
       </div>
       <div

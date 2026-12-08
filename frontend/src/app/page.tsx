@@ -6,7 +6,7 @@ import { brand } from "@/config/brand";
 
 const valueItems = [
   ["Taglish-aware", "Designed around Filipino-English election-content patterns."],
-  ["Explainable", "Integrated Gradients shows which words each model relied on."],
+  ["Explainable", "Phrase Integrated Gradients shows which multi-word phrases each model relied on, separating function words into diagnostics."],
   ["Three models, side by side", "RoBERTa-Tagalog, mBERT and XLM-RoBERTa each give a verdict. None is ranked above the others."],
 ];
 
@@ -19,7 +19,7 @@ export default function LandingPage() {
           <div className="flex flex-col justify-start lg:pt-10">
             <p className="w-fit rounded-full border border-white/70 bg-white/70 px-4 py-2 text-sm font-semibold text-primary shadow-sm backdrop-blur">{brand.tagline}</p>
             <h1 className="mt-5 max-w-2xl text-4xl font-black leading-[0.95] tracking-[0.015em] sm:text-6xl lg:text-7xl">Check Taglish content before you share.</h1>
-            <p className="mt-5 max-w-xl text-base text-muted sm:text-lg">A research demo of the TsekTxt thesis: three fine-tuned models read a Taglish election post and show their verdicts and the words they relied on. It is a screening aid, not a fact-checker.</p>
+            <p className="mt-5 max-w-xl text-base text-muted sm:text-lg">A research demo of the TsekTxt Revision v2 thesis: three fine-tuned models clean and read a Taglish election post, displaying calibrated verdicts, phrase-level attributions, and post-hoc entity mentions. It is a screening aid, not a fact-checker.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <ButtonLink href="/checker">
                 Open the checker <ArrowRight className="ml-2 h-4 w-4" />
@@ -33,7 +33,7 @@ export default function LandingPage() {
           <div className="relative grid gap-4 lg:min-h-[640px]">
             <Card className="w-full p-5 shadow-soft lg:absolute lg:right-0 lg:top-4 lg:w-[88%] lg:rotate-2">
               <p className="text-sm font-semibold">Source content</p>
-              <p className="mt-3 rounded-[1rem] border border-border bg-white p-4 text-sm leading-7 text-muted shadow-inner">{brand.samples[0]}</p>
+              <p className="mt-3 rounded-[1rem] border border-border bg-white p-4 text-sm leading-7 text-muted shadow-inner">{brand.landingPreview}</p>
               <div className="mt-4 flex flex-wrap gap-2 text-xs text-muted">
                 <span className="rounded-full bg-canvas px-3 py-1">Text input</span>
                                 <span className="rounded-full bg-canvas px-3 py-1">Invented test text</span>
@@ -72,7 +72,7 @@ export default function LandingPage() {
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {[
               [Sparkles, "Paste a post", "Paste text or load a .txt file. Models read the first 128 tokens."],
-              [FileSearch, "Compare three verdicts", "See each model's label and probabilities, plus Integrated Gradients word highlights."],
+              [FileSearch, "Compare three verdicts", "See each model's calibrated label, probabilities, and Phrase Integrated Gradients highlights."],
               [BookOpen, "Verify responsibly", "Use the result as a screening aid, then check reliable sources."],
             ].map(([Icon, title, text]) => (
               <Card key={String(title)} className="p-5">

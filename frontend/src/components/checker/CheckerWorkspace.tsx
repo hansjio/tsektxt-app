@@ -27,14 +27,42 @@ function ResearchDemoBanner() {
 }
 
 export function CheckerWorkspace({ initialText = "" }: { initialText?: string }) {
+  const SESSION_KEY = "tsektxt_active_checker_v2";
   const [text, setText] = useState(initialText);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [resultsOpen, setResultsOpen] = useState(true);
   const [resultDrawerOpen, setResultDrawerOpen] = useState(false);
+  const [applyCleaning, setApplyCleaning] = useState(true);
   const [sampleIndex, setSampleIndex] = useState(0);
   const [toasts, setToasts] = useState<AnimatedToast[]>([]);
+
+  useEffect(() => {
+    if (initialText) return;
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = window.sessionStorage.getItem(SESSION_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved) as { text?: string; result?: AnalysisResult | null; applyCleaning?: boolean };
+          if (parsed.text) setText(parsed.text);
+          if (parsed.result) setResult(parsed.result);
+          if (typeof parsed.applyCleaning === "boolean") setApplyCleaning(parsed.applyCleaning);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [initialText]);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify({ text, result, applyCleaning }));
+    } catch {
+      // ignore storage errors
+    }
+  }, [text, result, applyCleaning]);
 
   useEffect(() => {
     function handleDashboardDrawerOpen(event: Event) {
@@ -50,19 +78,28 @@ export function CheckerWorkspace({ initialText = "" }: { initialText?: string })
     if (open) window.dispatchEvent(new CustomEvent("tsek:dashboard-drawer-open", { detail: { drawer: "results" } }));
   }
 
-  async function runAnalysis() {
+  async function runAnalysis(overrideCleaning?: boolean, overrideText?: string) {
+    const cleanFlag = typeof overrideCleaning === "boolean" ? overrideCleaning : applyCleaning;
+    const inputToScore = typeof overrideText === "string" ? overrideText : text;
+    if (typeof overrideCleaning === "boolean") setApplyCleaning(overrideCleaning);
     setError("");
-    if (!text.trim()) {
+    if (!inputToScore.trim()) {
       const message = "Paste a post first (or click Load sample).";
       setError(message);
       setToasts([{ id: "analysis-empty", title: "Nothing to check", description: message, status: "error", duration: 4200 }]);
       return;
     }
     setLoading(true);
-    setToasts([{ id: "analysis-loading", title: "Running 3 models", description: "Predictions plus Integrated Gradients. This can take a moment on a CPU.", status: "loading", duration: 0 }]);
+    setToasts([{
+      id: "analysis-loading",
+      title: cleanFlag ? "Cleaning & running 3 models" : "Running 3 models on raw text",
+      description: "Predictions plus Integrated Gradients + live masking. This can take a moment on a CPU.",
+      status: "loading",
+      duration: 0,
+    }]);
     try {
-      const next = await analyzeText(text);
-      setText(next.sourceText); // backend trims the text; keep highlight offsets aligned
+      const next = await analyzeText(inputToScore, { applyCleaning: cleanFlag });
+      setText(next.sourceText); // keep inline highlight offsets aligned with what the models actually read
       setResult(next);
       setToasts([{ id: `analysis-ready-${next.id}`, title: "Results ready", description: "Saved to History in this browser.", status: "success", duration: 4200 }]);
     } catch (caught) {
@@ -128,14 +165,23 @@ export function CheckerWorkspace({ initialText = "" }: { initialText?: string })
               <DrawerClose aria-label="Close results" />
             </DrawerHeader>
             <div className="result-scrollbar min-h-0 flex-1 overflow-y-auto py-4">
-              <ResultPanelContent loading={loading} error={error} result={result} />
+              <ResultPanelContent loading={loading} error={error} result={result} onRerunWithCleaning={(flag, raw) => void runAnalysis(flag, raw)} />
             </div>
           </DrawerContent>
         </Drawer>
       </div>
       <div className="mx-auto w-full max-w-3xl space-y-4 pt-10 xl:pt-0">
         <ResearchDemoBanner />
-        <TextAnalysisEditor value={text} onChange={updateText} onAnalyze={() => void runAnalysis()} onLoadSample={loadSample} loading={loading} result={result} />
+        <TextAnalysisEditor
+          value={text}
+          onChange={updateText}
+          onAnalyze={() => void runAnalysis()}
+          onLoadSample={loadSample}
+          applyCleaning={applyCleaning}
+          onToggleCleaning={setApplyCleaning}
+          loading={loading}
+          result={result}
+        />
       </div>
       {resultsOpen ? (
         <aside
@@ -143,20 +189,30 @@ export function CheckerWorkspace({ initialText = "" }: { initialText?: string })
           className="result-scrollbar hidden space-y-4 xl:-my-6 xl:sticky xl:top-0 xl:block xl:h-[calc(100vh+3rem)] xl:overflow-auto xl:border-l xl:border-border/70 xl:bg-white xl:px-4 xl:py-5"
           aria-label="Result panel"
         >
-          <ResultPanelContent loading={loading} error={error} result={result} />
+          <ResultPanelContent loading={loading} error={error} result={result} onRerunWithCleaning={(flag, raw) => void runAnalysis(flag, raw)} />
         </aside>
       ) : null}
     </div>
   );
 }
 
-function ResultPanelContent({ loading, error, result }: { loading: boolean; error: string; result: AnalysisResult | null }) {
+function ResultPanelContent({
+  loading,
+  error,
+  result,
+  onRerunWithCleaning,
+}: {
+  loading: boolean;
+  error: string;
+  result: AnalysisResult | null;
+  onRerunWithCleaning: (applyCleaning: boolean, rawText: string) => void;
+}) {
   return (
     <div className="space-y-4">
       {loading ? <AnalysisProgress /> : null}
       {error ? <ErrorState title="Analysis could not finish" description={error} /> : null}
       {!loading && !error && result ? (
-        <AnalysisResults result={result} />
+        <AnalysisResults result={result} onRerunWithCleaning={onRerunWithCleaning} cleaningBusy={loading} />
       ) : !loading && !error ? (
         <EmptyState title="Add a post to see results" description="Paste a Taglish election post (or load a dummy one), then run the check to see all three verdicts and highlighted words." />
       ) : null}

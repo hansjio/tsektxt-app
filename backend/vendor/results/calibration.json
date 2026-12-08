@@ -1,17 +1,11 @@
 {
   "temperatures": {
-    "roberta-tagalog": 1.9681,
-    "mbert": 1.361,
-    "xlmr": 1.8441
+    "roberta-tagalog": 1.5830612408128164,
+    "mbert": 1.3256394392292241,
+    "xlmr": 1.5720641621632465
   },
-  "fitted_on": "internal validation split (data/processed/val.csv)",
-  "objective": "negative log-likelihood",
   "seed": 42,
-  "date": "2026-11-07",
-  "n_val": {
-    "roberta-tagalog": 3803,
-    "mbert": 3803,
-    "xlmr": 3803
-  },
-  "note": "Predictions are unchanged; only confidence values change. Never fitted on the Taglish set."
+  "max_length": 128,
+  "fitted_on": "val.csv",
+  "date_utc": "2026-12-07T09:22:12.321494+00:00"
 }

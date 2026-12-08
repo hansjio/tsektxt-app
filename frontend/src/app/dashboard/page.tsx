@@ -74,19 +74,25 @@ export default function DashboardPage() {
             View history
           </Link>
         </div>
-        <div className="grid gap-3">
-          {analyses.slice(0, 4).map((analysis) => (
-            <Link key={analysis.id} href={`/dashboard/history/${analysis.id}`} className="rounded-[1.25rem] border border-white/70 bg-white/68 p-4 shadow-sm transition hover:bg-white/90">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="font-semibold">{analysis.title}</p>
-                  <p className="text-sm text-muted">{formatDate(analysis.createdAt)}</p>
+        {analyses.length === 0 ? (
+          <p className="rounded-[1.25rem] border border-border/70 bg-white/70 p-4 text-sm text-muted">
+            No saved checks yet. Open the checker to run your first three-model check.
+          </p>
+        ) : (
+          <div className="grid gap-3">
+            {analyses.slice(0, 4).map((analysis) => (
+              <Link key={analysis.id} href={`/dashboard/history/${analysis.id}`} className="rounded-[1.25rem] border border-white/70 bg-white/68 p-4 shadow-sm transition hover:bg-white/90">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{analysis.title}</p>
+                    <p className="text-sm text-muted">{formatDate(analysis.createdAt)}</p>
+                  </div>
+                  <span className="text-sm font-semibold">{getStatusLabel(analysis.status, analysis.notCredibleVotes)}</span>
                 </div>
-                <span className="text-sm font-semibold">{getStatusLabel(analysis.status, analysis.notCredibleVotes)}</span>
-              </div>
-            </Link>
-          ))}
-        </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

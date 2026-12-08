@@ -12,9 +12,9 @@ $Backend  = Join-Path $App "backend"
 $Frontend = Join-Path $App "frontend"
 $VenvPy   = Join-Path $App ".venv\Scripts\python.exe"
 $Models   = @(
-  "hansjio/tsektxt-roberta-tagalog@3fcc2128c9a63a566356353264e632945ffc97cc",
-  "hansjio/tsektxt-mbert@c57a9116e62d7644d26464d5275ef95a9719baef",
-  "hansjio/tsektxt-xlmr@d33a2cd5f78c2efd242edf32126b7da7e70a3178"
+  "hansjio/tsektxt-roberta-tagalog@b0ae851645fa55bdaea983d9cdca2a3e1c80660e",
+  "hansjio/tsektxt-mbert@f9b77fe071f908e89066148e25f35e9a2b38174e",
+  "hansjio/tsektxt-xlmr@f31062124cb8754b52899dd180b1af3eca3f3958"
 )
 $OkPython = @("3.12", "3.11", "3.13")   # 3.12 is the tested one; torch/pyyaml wheels exist for all three
 

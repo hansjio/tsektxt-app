@@ -12,8 +12,16 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
 VENDOR = APP / "backend" / "vendor"
-FILES = ["src/interpret.py", "src/calibrate.py", "configs/config.yaml"]
-OPTIONAL = ["results/calibration.json"]
+FILES = [
+    "src/interpret.py",
+    "src/interpret_phrases.py",
+    "src/text_cleaner.py",
+    "src/entity_mentions.py",
+    "src/calibrate.py",
+    "src/eval_metrics.py",
+    "configs/config.yaml",
+]
+OPTIONAL = [("results/revision_v2_2026-12-07/calibration.json", "results/calibration.json"), "results/calibration.json"]
 
 
 def _same(a, b):
@@ -32,23 +40,34 @@ def main(argv=None):
     if not (src / FILES[0]).exists():
         sys.exit(f"Training repo not found at {src} (use --training PATH or TSEKTXT_TRAINING_DIR).")
     drift = []
-    for rel in FILES + OPTIONAL:
-        s, d = src / rel, VENDOR / rel
+    seen_dests = set()
+    pairs = [(r, r) for r in FILES]
+    for item in OPTIONAL:
+        s_rel, d_rel = item if isinstance(item, tuple) else (item, item)
+        if d_rel in seen_dests:
+            continue
+        if (src / s_rel).exists():
+            pairs.append((s_rel, d_rel))
+            seen_dests.add(d_rel)
+    if "results/calibration.json" not in seen_dests:
+        pairs.append(("results/calibration.json", "results/calibration.json"))
+    for s_rel, d_rel in pairs:
+        s, d = src / s_rel, VENDOR / d_rel
         if not s.exists():
-            if rel in OPTIONAL:
+            if d_rel == "results/calibration.json":
                 if d.exists():
-                    drift.append(f"{rel}: in vendor but not in the training repo")
+                    drift.append(f"{d_rel}: in vendor but not in the training repo")
                 else:
-                    print(f"skip  {rel} (not in the training repo yet)")
+                    print(f"skip  {d_rel} (not in the training repo yet)")
                 continue
             sys.exit(f"Missing in training repo: {s}")
         same = _same(s, d)
         if same:
-            print(f"ok    {rel}")
+            print(f"ok    {d_rel}")
         elif a.check:
-            drift.append(f"{rel}: differs from {s}")
+            drift.append(f"{d_rel}: differs from {s}")
         else:
-            d.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(s, d); print(f"copy  {rel}")
+            d.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(s, d); print(f"copy  {d_rel}")
     if drift:
         print("DRIFT: backend/vendor is out of date. Run  python scripts\\sync_vendor.py  and commit.", file=sys.stderr)
         for x in drift:

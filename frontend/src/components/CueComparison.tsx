@@ -9,9 +9,10 @@ import { HighlightedText } from "./results/HighlightedText";
 const example = "Basahin ang public profiles nina Leni Robredo at Ferdinand Marcos Jr. bago ihambing ang kanilang mga plataporma.";
 const exampleCues = "Leni Robredo\nFerdinand Marcos Jr.";
 const inputClass = "w-full rounded-xl border border-border bg-white p-3 text-sm text-ink disabled:opacity-70";
-const percentage = (score: number) => (100 * score).toFixed(2);
-const rawScore = (model: ModelResult) => model.prob_not_credible_raw ?? model.prob_not_credible;
-const label = (model: ModelResult) => model.label === "credible" ? "Credible" : "Not credible";
+const percentage = (score: number) => (100 * score).toFixed(1);
+const calibratedNc = (model: ModelResult) => model.prob_not_credible;
+const rawNc = (model: ModelResult) => model.prob_not_credible_raw ?? model.prob_not_credible;
+const label = (model: ModelResult) => (model.label === "credible" ? "Credible" : "Not credible");
 
 function maskCues(text: string, terms: string) {
   const cues = terms.split("\n").map((cue) => cue.trim()).filter(Boolean);
@@ -43,7 +44,7 @@ function EvidenceReview() {
   return (
     <fieldset className="space-y-3 rounded-xl border border-border p-4">
       <legend className="px-1 font-semibold">Review the original claim</legend>
-      <p className="text-sm text-muted">Use the original text and highlights above to identify the claim. Check the source or parent thread for context. Record your own evidence assessment here. These notes stay on this page until you rerun the comparison or close it.</p>
+      <p className="text-sm text-muted">Use the original text and phrase highlights above to identify the claim. Check the source or parent thread for context. Record your own evidence notes here; they stay in this tab until you rerun or leave the page.</p>
       <label className="block space-y-1 text-sm font-semibold">
         <span>Claim to verify</span>
         <textarea className={inputClass} rows={2} maxLength={1500} />
@@ -60,7 +61,7 @@ function EvidenceReview() {
           <option value="contradicts">Evidence contradicts the claim</option>
         </select>
       </label>
-      <p className="text-xs text-muted">The model scores above stay the same. The app does not open the link or judge the evidence.</p>
+      <p className="text-xs text-muted">The model scores above stay the same. The app never opens external links or judges claims.</p>
     </fieldset>
   );
 }
@@ -78,10 +79,10 @@ export function CueComparison() {
   async function compare() {
     setError("");
     setResults(null);
-    setProgress("Scoring the original text and computing Integrated Gradients…");
+    setProgress("Scoring the original text and computing Phrase Integrated Gradients…");
     try {
       const originalResult = await analyzeText(original, { saveHistory: false });
-      setProgress("Scoring the masked text and computing Integrated Gradients…");
+      setProgress("Scoring the masked text and computing Phrase Integrated Gradients…");
       const maskedResult = await analyzeText(masked, { saveHistory: false });
       setResults([originalResult, maskedResult]);
     } catch (err) {
@@ -95,7 +96,7 @@ export function CueComparison() {
     <section className="space-y-4 rounded-2xl border border-border bg-white/60 p-5" aria-labelledby="cue-comparison">
       <div>
         <h2 id="cue-comparison" className="text-2xl font-bold">Compare original and cue-masked text</h2>
-        <p className="mt-2 text-sm text-muted">The example is a practice instruction. You can replace it with approved public text. Each name or phrase is matched case-insensitively and replaced with <code>[MASKED]</code>.</p>
+        <p className="mt-2 text-sm text-muted">Test how masking specific names or phrases shifts each model&apos;s calibrated verdict and Phrase IG highlights. Replace the sample below with any text; matched terms are replaced with <code>[MASKED]</code>.</p>
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         <label className="space-y-2 text-sm font-semibold">
@@ -117,23 +118,23 @@ export function CueComparison() {
       </div>
       <Button type="button" disabled={!runnable || Boolean(progress)} onClick={compare}>Run both versions on all three models</Button>
       {progress && <p className="text-sm text-muted" role="status">{progress}</p>}
-      {error && <p className="text-sm text-not-credible" role="alert">{error}</p>}
+      {error && <p className="text-sm text-critical" role="alert">{error}</p>}
       {results && (
         <div className="space-y-4">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[34rem] text-left text-sm">
-              <caption className="mb-2 text-left text-sm text-muted">Model labels and raw not-credible scores. The change is masked minus original.</caption>
+              <caption className="mb-2 text-left text-sm text-muted">Calibrated not-credible scores (hover a cell for raw uncalibrated percentages). Change equals masked minus original.</caption>
               <thead className="border-b border-border"><tr><th className="p-2">Model</th><th className="p-2">Original</th><th className="p-2">Masked</th><th className="p-2">Change</th></tr></thead>
               <tbody>
                 {results[0].models.map((model) => {
                   const after = results[1].models.find((candidate) => candidate.key === model.key);
                   if (!after) return null;
-                  const delta = rawScore(after) - rawScore(model);
+                  const delta = calibratedNc(after) - calibratedNc(model);
                   return (
                     <tr key={model.key} className="border-b border-border/60">
                       <th scope="row" className="p-2">{model.name}</th>
-                      <td className="p-2">{label(model)} · {percentage(rawScore(model))}%</td>
-                      <td className="p-2">{label(after)} · {percentage(rawScore(after))}%</td>
+                      <td className="p-2" title={`Raw uncalibrated: ${percentage(rawNc(model))}%`}>{label(model)} · {percentage(calibratedNc(model))}%</td>
+                      <td className="p-2" title={`Raw uncalibrated: ${percentage(rawNc(after))}%`}>{label(after)} · {percentage(calibratedNc(after))}%</td>
                       <td className="p-2 tabular-nums">{delta > 0 ? "+" : ""}{percentage(delta)} pp</td>
                     </tr>
                   );
@@ -141,7 +142,7 @@ export function CueComparison() {
               </tbody>
             </table>
           </div>
-          <p className="text-sm text-muted">Masking changes the tokens the model sees. The score change describes this edit. Highlights show how words moved the model score relative to a padding baseline. Positive values favor the not-credible class.</p>
+          <p className="text-sm text-muted">Masking replaces the chosen tokens with <code>[MASKED]</code> to measure score sensitivity. Phrase highlights show which multi-word spans moved each model&apos;s decision margin relative to a padding baseline (standalone grammar words excluded).</p>
           <div className="grid gap-4 lg:grid-cols-2">
             <Attribution key={results[0].id} title="Original highlights" result={results[0]} />
             <Attribution key={results[1].id} title="Masked highlights" result={results[1]} />
