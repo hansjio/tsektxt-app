@@ -2,6 +2,8 @@
 
 Web demo and research showcase for **TsekTxt**, a benchmark and interpretability study evaluating **RoBERTa-Tagalog**, **mBERT**, and **XLM-RoBERTa** on Tagalog and Taglish news and social-media credibility assessment.
 
+4-person undergraduate thesis; I was the technical lead.
+
 - **Sibling repositories:**
   - [`tsektxt-model-training`](https://github.com/hansjio/tsektxt-model-training) — dataset preparation, training notebooks, calibration audit, and Stage 7 figure/table generation
   - `tsektxt-thesis` (private) — IEEE manuscript, panel response matrix, and project notes. The paper is available on request.
