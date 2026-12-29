@@ -4,7 +4,7 @@ Web demo and research showcase for **TsekTxt**, a benchmark and interpretability
 
 - **Sibling repositories:**
   - [`tsektxt-model-training`](https://github.com/hansjio/tsektxt-model-training) — dataset preparation, training notebooks, calibration audit, and Stage 7 figure/table generation
-  - [`tsektxt-thesis`](https://github.com/hansjio/tsektxt-thesis) — IEEE manuscript (`REVISED_MANUSCRIPT_V2.md`, `outputs/TsekTxt_Manuscript_V2.docx`), panel response matrix, and shared [`HANDOFF.md`](https://github.com/hansjio/tsektxt-thesis/blob/main/docs/HANDOFF.md)
+  - `tsektxt-thesis` (private) — IEEE manuscript, panel response matrix, and project notes. The paper is available on request.
 
 ---
 
@@ -146,4 +146,4 @@ npm run lint
 npm run build
 ```
 
-Archive note: Pre-revision defense instructions are preserved in [`archive/pre_revision_2026-12-06/README.md`](archive/pre_revision_2026-12-06/README.md). Current project state is tracked in [`tsektxt-thesis/docs/HANDOFF.md`](https://github.com/hansjio/tsektxt-thesis/blob/main/docs/HANDOFF.md).
+Archive note: Pre-revision defense instructions are preserved in [`archive/pre_revision_2026-12-06/README.md`](archive/pre_revision_2026-12-06/README.md).
